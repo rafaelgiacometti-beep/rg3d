@@ -1,0 +1,19 @@
+{
+  "name": "CultoNexo · Gestão inteligente para igrejas",
+  "short_name": "CultoNexo",
+  "description": "Painel piloto com acesso a Contagem de Cultos e Gestão de Café.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0b1f44",
+  "background_color": "#0b1f44",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
