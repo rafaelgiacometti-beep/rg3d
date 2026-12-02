@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1f44">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Área de acesso individual ao Financeiro CultoNexo.">
+<title>Financeiro Seguro — CultoNexo</title>
+<link rel="icon" type="image/svg+xml" href="../../icons/icon.svg">
+<link rel="stylesheet" href="./styles.css?v=1">
+<script type="module" src="./app.js?v=1"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../../"><img src="../../icons/icon.svg" width="38" height="38" alt=""><span>Culto<b>Nexo</b><small>FINANCEIRO • ACESSO RESTRITO</small></span></a>
+  <a class="back" href="../../">← Painel principal</a>
+</header>
+<main>
+<section class="notice" role="note"><strong>Ambiente piloto com dados protegidos</strong><p>A base financeira está isolada por igreja e não contém lançamentos históricos. Ainda estamos a validar saldos iniciais, comprovativos, aprovações e estornos. <b>Não substitua a contabilidade nem use este módulo para valores oficiais antes da validação.</b></p></section>
+
+<section id="loadingView" class="auth-card" aria-live="polite">
+  <div class="spinner" aria-hidden="true"></div><h1>A verificar sessão...</h1><p>A preparar o seu acesso financeiro.</p>
+</section>
+<section id="loginView" class="auth-card" hidden>
+  <div class="auth-logo" aria-hidden="true">⌁</div>
+  <span class="overline">ACESSO INDIVIDUAL</span>
+  <h1>Entrar no Financeiro</h1>
+  <p>Utilize o email e a palavra-passe autorizados. Apenas Pastor e Financeiro podem aceder aos movimentos.</p>
+  <form id="loginForm">
+    <label>Email<input id="loginEmail" type="email" required autocomplete="username" placeholder="O seu email"></label>
+    <label>Palavra-passe<input id="loginPassword" type="password" required autocomplete="current-password" placeholder="A sua palavra-passe"></label>
+    <button class="primary" type="submit" id="loginSubmit">Entrar com segurança</button>
+    <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
+  </form>
+  <p class="auth-note">Ainda não tem acesso? A conta deve ser criada e autorizada pelo administrador. Este formulário não permite registos públicos.</p>
+</section>
+<section id="pendingView" class="auth-card" hidden>
+  <div class="auth-logo" aria-hidden="true">🔒</div>
+  <h1>Acesso pendente</h1><p>Esta conta foi autenticada, mas ainda não possui autorização para visualizar o Financeiro de nenhuma igreja.</p>
+  <p>Peça ao administrador para atribuir a função <b>Financeiro</b> ou <b>Pastor</b>. Não partilhe a sua palavra-passe.</p>
+  <button class="secondary" type="button" id="pendingReload">Verificar novamente</button>
+  <button class="linklike" type="button" id="pendingSignout">Terminar sessão</button>
+  <p id="pendingMessage" class="message" role="status" aria-live="polite"></p>
+</section>
+
+<section id="appView" hidden>
+ <div class="dashboard-title">
+  <div><span class="overline">CULTONEXO • ÁREA AUTORIZADA</span><h1>Financeiro da igreja</h1><p>Os registos são separados por igreja. Apenas os utilizadores autorizados podem consultar e lançar.</p></div>
+  <div class="identity"><span id="userEmail"></span><button id="signout" type="button" class="secondary">Sair</button></div>
+ </div>
+ <div class="orgbar">
+  <label>Igreja <select id="orgSelect" aria-label="Selecionar igreja"></select></label>
+  <span class="role-pill" id="roleLabel">Acesso autenticado</span>
+  <button class="secondary" type="button" id="refreshBtn">↻ Atualizar</button>
+ </div>
+ <section class="summary" aria-label="Resumo de saldos">
+  <div class="summary-card"><span>Caixa físico</span><strong id="cashBalance">—</strong><small>Saldo calculado + saldo inicial</small></div>
+  <div class="summary-card"><span>Banco</span><strong id="bankBalance">—</strong><small>Saldo calculado + saldo inicial</small></div>
+  <div class="summary-card"><span>Entradas do mês</span><strong id="monthIncome">—</strong><small>Transferências não são receitas</small></div>
+  <div class="summary-card"><span>Saídas do mês</span><strong id="monthExpenses">—</strong><small>Despesas registadas</small></div>
+ </section>
+ <div class="two-col">
+  <section class="panel">
+   <div class="panel-head"><span class="overline">LANÇAR MOVIMENTO</span><h2>Novo registo</h2><p>Movimentos confirmados ficam guardados no histórico. Não existe edição nem eliminação nesta fase.</p></div>
+   <form id="entryForm">
+    <div class="form-grid">
+      <label>Tipo<select id="entryKind" required><option value="entrada">Entrada / Receita</option><option value="saida">Saída / Despesa</option><option value="transferencia">Transferência interna</option></select></label>
+      <label>Data<input id="entryDate" type="date" required></label>
+      <label>Valor em euros<input id="entryAmount" type="text" inputmode="decimal" placeholder="Ex.: 25,00" required maxlength="16"></label>
+      <label id="sourceLabel">Conta<input id="sourceHidden" type="hidden"><select id="entrySource" required></select></label>
+      <label class="transfer-only" hidden>Destino<select id="entryDestination"></select></label>
+      <label class="income-only">Categoria<select id="entryCategory"><option>Ofertas</option><option>Dízimos</option><option>Missões</option><option>Campanhas</option><option>Café — manual</option><option>Outros</option></select></label>
+      <label class="nontransfer">Forma de pagamento<select id="entryChannel"><option>Dinheiro</option><option>Transferência bancária</option><option>MB WAY</option><option>Terminal</option><option>Outro</option></select></label>
+      <label class="expense-only" hidden>Categoria da despesa<select id="entryExpenseCategory"><option>Suprimentos</option><option>Manutenção</option><option>Água e luz</option><option>Renda</option><option>Equipamentos</option><option>Eventos</option><option>Reembolso</option><option>Outros</option></select></label>
+      <label class="expense-only" hidden>Ministério<select id="entryMinistry"><option value="">Selecionar</option><option>Geral</option><option>Louvor</option><option>Mídia</option><option>Infantil</option><option>Diaconia</option><option>Café</option><option>Instalações</option><option>Outros</option></select></label>
+      <label class="expense-only" hidden>Estabelecimento / destino<input id="entryMerchant" type="text" maxlength="100" placeholder="Ex.: Mercado"></label>
+      <label class="wide">Referência de ata ou fatura<input id="entryReference" type="text" maxlength="100" placeholder="Opcional"></label>
+      <label class="wide">Observações<textarea id="entryNotes" rows="2" maxlength="500" placeholder="Opcional"></textarea></label>
+    </div>
+    <div class="submit-row"><button type="submit" class="primary" id="saveEntry">Guardar movimento</button></div>
+    <p class="message" role="status" aria-live="polite" id="entryMessage"></p>
+   </form>
+  </section>
+  <div class="side-stack">
+   <section class="panel">
+    <span class="overline">CONFERÊNCIA</span><h2>Contagem do caixa</h2>
+    <p>Registe o valor efetivamente contado. A diferença perante o saldo calculado será apresentada antes de guardar.</p>
+    <form id="checkForm"><label>Valor contado (€)<input id="countedAmount" type="text" inputmode="decimal" required placeholder="Ex.: 100,00" maxlength="16"></label>
+    <label>Observação<input id="checkNote" type="text" maxlength="500" placeholder="Opcional"></label>
+    <p class="check-delta" id="cashDifference">Indique um valor para comparar.</p>
+    <button type="submit" class="secondary" id="saveCheck">Guardar conferência</button></form>
+    <p id="checkMessage" class="message" role="status" aria-live="polite"></p>
+   </section>
+   <section class="panel">
+    <span class="overline">SEGURANÇA</span><h2>Dados protegidos por igreja</h2>
+    <p>Os registos são consultados com a sua sessão e permissões. Nenhum utilizador pode atribuir a si próprio uma igreja ou função.</p>
+    <p><b>Ainda não disponível:</b> comprovativos digitais, autorizações, estornos, integração automática do Café e importação do banco.</p>
+   </section>
+  </div>
+ </div>
+ <section class="panel history">
+  <div class="history-head"><div><span class="overline">HISTÓRICO E RELATÓRIOS</span><h2>Movimentos</h2></div><div class="history-buttons"><select id="reportPeriod"><option value="week">Esta semana</option><option value="month" selected>Este mês</option><option value="all">Todos</option></select><button class="secondary" type="button" id="exportBtn">Exportar CSV</button><button class="secondary" type="button" id="copyBtn">Copiar resumo</button></div></div>
+  <div id="reportRange" class="report-range">—</div>
+  <div class="report-figures"><span>Entradas: <strong id="rIncome">—</strong></span><span>Despesas: <strong id="rExpense">—</strong></span><span>Transferências: <strong id="rTransfer">—</strong></span></div>
+  <div class="table-wrap"><table><thead><tr><th>Data</th><th>Movimento</th><th>Categoria / descrição</th><th>Conta</th><th class="amount">Valor</th></tr></thead><tbody id="entriesBody"><tr><td colspan="5">Sem lançamentos.</td></tr></tbody></table></div>
+  <p id="historyMessage" class="message" role="status" aria-live="polite"></p>
+ </section>
+ <footer>CultoNexo · RG Group — fase piloto. Os saldos iniciais reais devem ser verificados antes de qualquer utilização operacional.</footer>
+</section>
+</main>
+</body></html>
