@@ -118,3 +118,6 @@
 
 ## 7. Estado de implementação
 **Este documento é especificação de requisitos. O módulo financeiro ainda não foi construído ou ligado a dados reais.** Manter as atuais ferramentas da igreja intactas até aprovação de protótipo, testes e estratégia de migração com cópia de segurança.
+
+## 8. Progresso de implementação (demonstração)
+Foi criado um protótipo funcional em [financeiro/](financeiro/), publicado apenas como simulação com valores fictícios. Permite testar entradas, saídas, transferências entre Caixa e Banco, conferência informativa, resumos semanal/mensal e exportação CSV. Os lançamentos vivem somente na memória do navegador e desaparecem ao atualizar. **Ainda não está pronto para gerir o financeiro real da igreja**: falta autenticação, controlo de permissões, dados isolados por igreja, persistência auditável, arquivo de comprovativos e validação dos processos de aprovação.

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1f44">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Demonstração de gestão financeira do CultoNexo: entradas, despesas, caixa, banco e conferência.">
+  <title>Financeiro · Demonstração — CultoNexo</title>
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script defer src="./ledger.js?v=1"></script>
+  <script defer src="./app.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Ir para o conteúdo</a>
+  <header class="top">
+    <div class="top-inner">
+      <a href="../" class="brand"><img src="../icons/icon.svg" alt="" width="43" height="43"><span>Culto<b>Nexo</b><small>FINANCEIRO</small></span></a>
+      <a href="../" class="back"><span aria-hidden="true">←</span> Painel principal</a>
+    </div>
+  </header>
+  <main id="content">
+    <section class="demo-alert" role="note" aria-label="Demonstração">
+      <div class="alert-icon" aria-hidden="true">ⓘ</div>
+      <div><strong>AMBIENTE DE DEMONSTRAÇÃO — SEM DADOS REAIS</strong>
+        <p>Todos os valores apresentados são fictícios. Os lançamentos feitos aqui ficam <b>apenas na memória deste separador</b>, desaparecem ao atualizar e não são enviados a nenhuma base de dados. Não utilize informações financeiras reais, dados pessoais ou comprovativos.</p>
+      </div>
+    </section>
+
+    <section class="hero">
+      <div class="hero-head">
+        <div><span class="overline">MÓDULO 03 • CONCEITO FUNCIONAL</span>
+        <h1>Financeiro da igreja</h1>
+        <p>Entradas e saídas organizadas, caixa e banco separados, com conferência e relatórios claros.</p></div>
+        <button class="reset-button" id="resetDemo" type="button" title="Repor somente a simulação">↺ Repor exemplos</button>
+      </div>
+      <div class="metrics" aria-label="Indicadores ilustrativos">
+        <div class="metric"><span class="metric-label">Dinheiro em caixa</span><strong id="metricCash" class="number">—</strong><small>Saldo demonstrativo até hoje</small></div>
+        <div class="metric"><span class="metric-label">Saldo em banco</span><strong id="metricBank" class="number">—</strong><small>Saldo demonstrativo até hoje</small></div>
+        <div class="metric"><span class="metric-label">Entradas da semana</span><strong id="metricIncome" class="number">—</strong><small>Sem contar transferências internas</small></div>
+        <div class="metric"><span class="metric-label">Despesas da semana</span><strong id="metricExpense" class="number">—</strong><small>Compras e pagamentos simulados</small></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="layout">
+        <section class="panel entry" aria-labelledby="entryTitle">
+          <div class="panel-top"><span class="eyebrow">01 / MOVIMENTAÇÃO</span><h2 id="entryTitle">Novo lançamento</h2><p>Simule um recebimento, uma despesa ou uma transferência entre contas.</p></div>
+          <form id="movementForm" autocomplete="off">
+            <div class="form-grid">
+              <label>Tipo de movimento
+                <select id="type" name="type" required>
+                  <option value="entrada">Entrada / Receita</option>
+                  <option value="saida">Saída / Despesa</option>
+                  <option value="transferencia">Transferência interna</option>
+                </select>
+              </label>
+              <label>Data
+                <input id="date" name="date" type="date" required>
+              </label>
+              <label>Valor em euros (€)
+                <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="Ex.: 150,00" required maxlength="16">
+              </label>
+              <label><span id="accountLabel">Conta de entrada</span>
+                <select id="account" name="account" required><option value="caixa">Caixa — dinheiro físico</option><option value="banco">Banco — conta bancária</option></select>
+              </label>
+              <label class="transfer-only" hidden>Conta de destino
+                <select id="destination" name="destination"><option value="banco">Banco — conta bancária</option><option value="caixa">Caixa — dinheiro físico</option></select>
+              </label>
+              <label class="income-only">Categoria
+                <select id="category" name="category"><option value="Ofertas">Ofertas</option><option value="Dízimos">Dízimos</option><option value="Missões">Missões</option><option value="Campanha">Campanha</option><option value="Café">Café (lançamento manual)</option><option value="Outros">Outros</option></select>
+              </label>
+              <label class="nontransfer">Forma de recebimento/pagamento
+                <select id="channel" name="channel"><option value="Dinheiro">Dinheiro</option><option value="Transferência bancária">Transferência bancária</option><option value="MB WAY">MB WAY</option><option value="Terminal de pagamento">Terminal de pagamento</option><option value="Outro">Outro</option></select>
+              </label>
+              <label class="expense-only" hidden>Ministério responsável
+                <select id="ministry" name="ministry"><option value="">Escolher ministério</option><option value="Geral">Geral</option><option value="Louvor">Louvor</option><option value="Mídia">Mídia</option><option value="Infantil">Infantil</option><option value="Diaconia">Diaconia</option><option value="Café">Café</option><option value="Instalações">Instalações</option><option value="Apoio / Logística">Apoio / Logística</option><option value="Outros">Outros</option></select>
+              </label>
+              <label class="expense-only" hidden>Estabelecimento / destino
+                <input id="merchant" name="merchant" maxlength="100" placeholder="Ex.: Supermercado">
+              </label>
+              <label class="expense-only" hidden>Categoria da despesa
+                <select id="expenseCategory" name="expenseCategory"><option value="Suprimentos">Suprimentos</option><option value="Manutenção">Manutenção</option><option value="Renda">Renda</option><option value="Água e luz">Água e luz</option><option value="Equipamentos">Equipamentos</option><option value="Apoio social">Apoio social</option><option value="Eventos">Eventos</option><option value="Reembolso">Reembolso</option><option value="Outros">Outros</option></select>
+              </label>
+              <label class="wide">Referência / ata / fatura (facultativo)
+                <input id="reference" name="reference" maxlength="100" placeholder="Ex.: Ata do culto / fatura de exemplo">
+              </label>
+              <label class="wide">Observações (facultativo)
+                <textarea id="memo" name="memo" rows="2" maxlength="250" placeholder="Notas sobre a operação fictícia"></textarea>
+              </label>
+            </div>
+            <div class="form-bottom"><p><span aria-hidden="true">ⓘ</span> Não há autorização de despesas nem upload de comprovativos nesta demonstração.</p><button class="primary" type="submit">+ Simular lançamento</button></div>
+            <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <aside class="right-stack">
+          <section class="panel quick-tip">
+            <span class="eyebrow">COMO FUNCIONA</span><h2>O dinheiro mantém o seu percurso</h2>
+            <div class="process"><span class="process-num">1</span><div><strong>Recebimento no culto</strong><small>Entrada no Caixa ou Banco, por categoria.</small></div></div>
+            <div class="process"><span class="process-num">2</span><div><strong>Compra ou pagamento</strong><small>Saída da conta usada na despesa.</small></div></div>
+            <div class="process"><span class="process-num">3</span><div><strong>Depósito bancário</strong><small>Transferência entre Caixa e Banco: não é uma nova receita.</small></div></div>
+            <div class="example">Exemplo: 300 € recebidos em espécie − 50 € de suprimentos − 200 € depositados = <b>50 € em Caixa</b>.</div>
+          </section>
+          <section class="panel account-panel">
+            <span class="eyebrow">CONTROLO DE SALDOS</span><h2>Caixa ≠ Banco</h2><p>O depósito reduz o dinheiro físico e aumenta a conta bancária, mas não altera o total de receitas.</p>
+            <button type="button" class="secondary" data-tab="conferencia">Ir para a conferência <span>↗</span></button>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel detail-panel" id="details">
+        <div class="tabs" role="tablist" aria-label="Área de análise">
+          <button type="button" role="tab" id="tab-movimentos" aria-selected="true" aria-controls="panel-movimentos" data-tab="movimentos">Movimentos</button>
+          <button type="button" role="tab" id="tab-conferencia" aria-selected="false" aria-controls="panel-conferencia" data-tab="conferencia">Conferência</button>
+          <button type="button" role="tab" id="tab-relatorios" aria-selected="false" aria-controls="panel-relatorios" data-tab="relatorios">Relatórios</button>
+        </div>
+
+        <section role="tabpanel" id="panel-movimentos" aria-labelledby="tab-movimentos">
+          <div class="sub-heading"><div><h2>Histórico da simulação</h2><p>Registos fictícios e lançamentos feitos neste separador.</p></div><div><select id="filter" aria-label="Filtrar movimentos"><option value="all">Todos os movimentos</option><option value="entrada">Entradas</option><option value="saida">Saídas</option><option value="transferencia">Transferências</option></select></div></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Data / descrição</th><th>Categoria</th><th>Conta</th><th class="end">Valor</th></tr></thead><tbody id="ledgerBody"></tbody></table>
+          </div>
+          <p class="footnote">Os lançamentos não podem ser utilizados como registo contabilístico oficial. Atualizar a página repõe os exemplos.</p>
+        </section>
+
+        <section role="tabpanel" id="panel-conferencia" aria-labelledby="tab-conferencia" hidden>
+          <div class="sub-heading"><div><h2>Conferência de Caixa e Banco</h2><p>Compare o saldo calculado com uma contagem física ou um extrato fictício.</p></div></div>
+          <div class="reconcile-grid">
+            <div class="reconcile-card"><span>Caixa registado até hoje</span><strong id="expectedCash">—</strong><label>Valor contado em dinheiro (€)<input id="cashCount" type="text" inputmode="decimal" placeholder="Ex.: 50,00" maxlength="16"></label><p class="reconcile-result" id="cashDifference">Introduza um valor para comparar.</p></div>
+            <div class="reconcile-card"><span>Banco registado até hoje</span><strong id="expectedBank">—</strong><label>Saldo do extrato bancário (€)<input id="bankStatement" type="text" inputmode="decimal" placeholder="Ex.: 285,00" maxlength="16"></label><p class="reconcile-result" id="bankDifference">Introduza um valor para comparar.</p></div>
+          </div>
+          <p class="footnote">Nesta demonstração, a conferência apenas calcula diferenças: não modifica saldos nem marca lançamentos como conciliados.</p>
+        </section>
+
+        <section role="tabpanel" id="panel-relatorios" aria-labelledby="tab-relatorios" hidden>
+          <div class="sub-heading"><div><h2>Resumo para a liderança</h2><p>Modelo semanal enxuto e visão mensal detalhada.</p></div><div class="segmented"><button type="button" id="weekly" class="selected" aria-pressed="true">Semana</button><button type="button" id="monthly" aria-pressed="false">Mês</button></div></div>
+          <p class="period" id="periodLabel"></p>
+          <div class="report-grid">
+            <div><span>Entradas</span><strong class="positive" id="reportIncome">—</strong></div>
+            <div><span>Despesas</span><strong class="negative" id="reportExpenses">—</strong></div>
+            <div><span>Transferências internas</span><strong id="reportTransfers">—</strong></div>
+            <div><span>Saldo em caixa até hoje</span><strong id="reportCash">—</strong></div>
+            <div><span>Saldo no banco até hoje</span><strong id="reportBank">—</strong></div>
+            <div><span>Resultado do período</span><strong id="reportNet">—</strong></div>
+          </div>
+          <div class="report-actions"><button type="button" class="primary" id="copyReport">Copiar resumo</button><button type="button" class="secondary" id="downloadCSV">Exportar CSV demonstrativo</button></div>
+          <p class="footnote">O resumo e o CSV contêm somente dados fictícios da simulação. Não existe envio automático ao Pastor nem integração bancária.</p>
+        </section>
+      </section>
+      <footer>© CultoNexo · by RG Group <span>Pré-visualização funcional • Não é um sistema financeiro de produção.</span></footer>
+    </section>
+  </main>
+</body></html>

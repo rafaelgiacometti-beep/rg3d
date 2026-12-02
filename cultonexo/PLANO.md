@@ -33,6 +33,15 @@ Validar disponibilidade de marca e domínio antes do registo e da publicação c
 - [ ] Painel com dados reais dos módulos contratados, sem métricas fictícias
 - [ ] Relatórios exportáveis por igreja
 
+## Novo marco — Financeiro demonstrativo (não integra dados de produção)
+- [x] Protótipo navegável de entradas, despesas, transferências e saldos Caixa/Banco
+- [x] Cálculos validados com testes em cêntimos, sem receitas duplicadas em depósitos
+- [x] Conferência de caixa e comparação de saldos (somente informativa)
+- [x] Resumo semanal e mensal + exportação CSV fictícia
+- [x] Integração no painel CultoNexo, explicitamente marcada como DEMONSTRAÇÃO
+- [ ] Autenticação, permissões, RLS multi-igreja e persistência segura
+- [ ] Aprovações, comprovativos, conciliação bancária e integração real do Café
+
 ## Etapa 4 — Outros módulos
 - [ ] Financeiro/Dízimos: entrevistar responsáveis e validar fluxo de entradas/saídas
 - [ ] Financeiro: permissões, conciliação, anexos, aprovações, auditoria
