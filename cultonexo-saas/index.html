@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a2143">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="CultoNexo: uma plataforma web de gestão para igrejas.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>CultoNexo — Plataforma para igrejas</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css?v=1">
+  <script type="module" src="./app.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir para o conteúdo</a>
+  <div id="notification" class="notification" role="status" aria-live="polite"></div>
+  <header class="public-top">
+    <a class="brand" href="./" aria-label="CultoNexo"><img src="./assets/icon.svg" width="43" height="43" alt=""><span>Culto<b>Nexo</b><small>by RG Group</small></span></a>
+    <div class="top-badge">MULTI-IGREJA • WEB APP</div>
+  </header>
+  <div id="previewBanner" class="preview-banner" hidden>
+    <strong>PRÉ-VISUALIZAÇÃO</strong> — Os exemplos de igrejas e permissões neste modo são fictícios. Não há ligação a dados reais nem envio de informações.
+    <button id="leavePreview" type="button">Sair da prévia</button>
+  </div>
+  <main id="main">
+    <section id="loadingView" class="load-view" aria-live="polite"><div class="spinner"></div><h1>A preparar o CultoNexo...</h1><p>A verificar a configuração.</p></section>
+
+    <section id="welcomeView" class="welcome-layout" hidden>
+      <div class="welcome-copy">
+        <span class="overline">GESTÃO INTELIGENTE PARA IGREJAS</span>
+        <h1>A sua igreja conectada.<br><em>A sua gestão simplificada.</em></h1>
+        <p>Contagem de cultos, café, financeiro e escalas numa única plataforma. Cada igreja com os seus utilizadores, módulos e dados privados.</p>
+        <div class="welcome-features">
+          <div><span class="feature-symbol">◈</span><strong>Um login</strong><small>Permissões para cada função</small></div>
+          <div><span class="feature-symbol">▦</span><strong>Módulos</strong><small>Ative somente o que precisa</small></div>
+          <div><span class="feature-symbol">♧</span><strong>Por igreja</strong><small>Dados separados e protegidos</small></div>
+        </div>
+        <button id="openPreview" type="button" class="preview-link">Conhecer o painel em modo de demonstração <span>↗</span></button>
+      </div>
+      <div class="auth-card">
+        <div class="auth-title"><span class="overline">ACESSO AO SISTEMA</span><h2>Bem-vindo ao CultoNexo</h2><p>Utilize o seu acesso individual. As igrejas são adicionadas por convite.</p></div>
+        <div id="configWarning" class="configuration-warning" hidden>O ambiente seguro ainda não foi ativado. Pode explorar o painel de demonstração, sem utilizar dados reais.</div>
+        <form id="loginForm">
+          <label>Email profissional<input type="email" id="loginEmail" autocomplete="username" required placeholder="email@igreja.pt"></label>
+          <label>Palavra-passe<input type="password" id="loginPassword" autocomplete="current-password" required minlength="8" placeholder="A sua palavra-passe"></label>
+          <button type="submit" class="primary" id="loginButton">Entrar na plataforma <span>→</span></button>
+        </form>
+        <div class="auth-actions">
+          <button type="button" class="text-button" id="forgotButton">Esqueci a palavra-passe</button>
+          <span id="invitePrompt">Sem conta? Peça um convite à sua igreja.</span>
+        </div>
+        <div id="inviteLoginHint" class="invite-login-hint" hidden>Convite recebido! Pode entrar com a sua conta ou criar um novo acesso com o mesmo email convidado.</div>
+        <button type="button" id="signupToggle" class="secondary full" hidden>Criar conta com este convite</button>
+        <p id="authMessage" class="message" role="status" aria-live="polite"></p>
+        <div class="auth-footer"><icon aria-hidden="true">⌁</icon> Acesso protegido • CultoNexo</div>
+      </div>
+    </section>
+
+    <section id="signupView" class="auth-page" hidden>
+      <div class="auth-card">
+        <span class="overline">CONVITE À IGREJA</span><h2>Criar o seu acesso</h2><p>É necessário ter recebido um convite válido de um administrador.</p>
+        <form id="signupForm"><label>Email convidado<input type="email" id="signupEmail" required autocomplete="email"></label><label>Definir palavra-passe<input type="password" id="signupPassword" required minlength="10" autocomplete="new-password"></label><button class="primary" type="submit">Criar conta e confirmar email</button></form>
+        <p id="signupMessage" class="message" aria-live="polite"></p>
+        <button class="text-button" type="button" id="backLogin">Já tenho uma conta</button>
+      </div>
+    </section>
+
+    <section id="passwordView" class="auth-page" hidden>
+      <div class="auth-card">
+        <span class="overline">RECUPERAÇÃO DE ACESSO</span><h2>Atualizar palavra-passe</h2>
+        <form id="passwordForm"><label>Nova palavra-passe<input type="password" id="newPassword" minlength="10" autocomplete="new-password" required></label><button class="primary" type="submit">Guardar palavra-passe</button></form><p id="passwordMessage" class="message" role="status"></p>
+      </div>
+    </section>
+
+    <section id="pendingView" class="auth-page" hidden>
+      <div class="auth-card"><span class="overline">AGUARDANDO AUTORIZAÇÃO</span><h2>Conta sem igreja atribuída</h2><p>A sua sessão está ativa, mas ainda não existe uma associação aprovada a uma igreja.</p><p id="pendingInviteText">Se recebeu um convite, abra novamente a ligação e verifique o seu email.</p><button id="tryInvite" type="button" class="primary full" hidden>Aceitar convite</button><button type="button" class="secondary full" id="pendingRefresh">Verificar novamente</button><button type="button" class="text-button" id="pendingLogout">Terminar sessão</button><p id="pendingMessage" class="message"></p></div>
+    </section>
+
+    <section id="dashboardView" class="dashboard" hidden>
+      <aside class="sidebar">
+        <div class="side-head"><span class="side-overline">ÁREA DA IGREJA</span><strong id="sideOrgName">A sua igreja</strong><small id="sideOrgSlug">—</small></div>
+        <nav class="sidenav" aria-label="Navegação CultoNexo">
+          <button type="button" data-screen="inicio" class="active"><span>⌂</span> Visão geral</button>
+          <button type="button" data-screen="contagem"><span>♙</span> Contagem</button>
+          <button type="button" data-screen="cafe"><span>☕</span> Gestão de Café</button>
+          <button type="button" data-screen="financeiro"><span>▤</span> Financeiro</button>
+          <button type="button" data-screen="escalas"><span>▦</span> Escalas</button>
+          <button type="button" data-screen="equipa"><span>♧</span> Utilizadores</button>
+          <button type="button" data-screen="igreja"><span>⚙</span> Minha igreja</button>
+        </nav>
+        <div class="side-footer">CultoNexo <strong>•</strong> by RG Group<br><small>Versão de preparação comercial</small></div>
+      </aside>
+
+      <div class="workspace">
+        <div class="workspace-top">
+          <div class="organization-select"><label for="orgSwitcher">IGREJA ATIVA</label><select id="orgSwitcher" aria-label="Selecionar igreja"></select></div>
+          <div class="user-tools"><span id="currentRole" class="role-badge">Utilizador</span><span id="currentEmail" class="user-email"></span><button type="button" id="logoutButton" class="logout">Sair</button></div>
+        </div>
+        <div id="appNotice" class="app-notice" hidden></div>
+
+        <div id="screen-inicio" class="screen">
+          <section class="dashboard-hero">
+            <div><span class="overline">BEM-VINDO AO CULTONEXO</span><h1 id="dashboardWelcome">A sua igreja, organizada.</h1><p>Um ponto de acesso para as operações da sua igreja. Os módulos aparecem conforme as permissões atribuídas.</p></div>
+            <div class="hero-decoration" aria-hidden="true"><img src="./assets/icon.svg" alt=""></div>
+          </section>
+          <div class="dash-stats"><div><small>Organização</small><strong id="statChurch">—</strong></div><div><small>Módulos com acesso</small><strong id="statModules">—</strong></div><div><small>Perfil</small><strong id="statRole">—</strong></div></div>
+          <div class="section-title"><span class="overline">FERRAMENTAS DISPONÍVEIS</span><h2>Escolha o que precisa fazer</h2></div>
+          <div id="moduleCards" class="module-grid"></div>
+        </div>
+
+        <div id="screen-contagem" class="screen" hidden>
+          <div class="section-title"><span class="overline">MÓDULO CONTAGEM</span><h2>Registos de cultos</h2><p>Dados da igreja selecionada — nunca de outra organização.</p></div>
+          <div id="attendanceGate" class="gate" hidden>Este módulo não está ativo ou não foi autorizado para o seu utilizador.</div>
+          <div id="attendanceContent" hidden>
+            <div class="two-col">
+              <div class="panel">
+                <h3>Registar um culto</h3>
+                <form id="attendanceForm"><div class="form-grid">
+                  <label>Data<input id="attendanceDate" type="date" required></label>
+                  <label>Nome do culto<input id="attendanceTitle" type="text" minlength="2" maxlength="100" placeholder="Ex.: Culto de domingo" required></label>
+                  <label>Adultos<input id="adults" type="number" min="0" max="100000" required value="0"></label>
+                  <label>Crianças<input id="children" type="number" min="0" max="100000" required value="0"></label>
+                  <label>Visitantes<input id="visitors" type="number" min="0" max="100000" required value="0"></label>
+                  <label>Voluntários<input id="volunteers" type="number" min="0" max="100000" required value="0"></label>
+                  <label class="wide">Observações<textarea id="attendanceNotes" rows="2" maxlength="600" placeholder="Facultativo"></textarea></label>
+                </div><button id="attendanceSave" class="primary" type="submit">Guardar contagem</button><p class="message" id="attendanceMessage" role="status"></p></form>
+              </div>
+              <div class="panel">
+                <span class="overline">RESUMO DOS REGISTOS</span><h3>Indicadores</h3><div class="count-summary">
+                  <div><small>Cultos registados</small><strong id="countEvents">—</strong></div>
+                  <div><small>Adultos (soma)</small><strong id="countAdults">—</strong></div>
+                  <div><small>Crianças (soma)</small><strong id="countChildren">—</strong></div>
+                  <div><small>Visitantes (soma)</small><strong id="countVisitors">—</strong></div>
+                </div>
+                <p class="small-muted">Os voluntários são apresentados separadamente e não são somados automaticamente aos adultos. Evitamos dupla contagem.</p>
+              </div>
+            </div>
+            <div class="panel attendance-list"><div class="heading-row"><h3>Últimos cultos</h3><button type="button" id="attendanceRefresh" class="secondary">Atualizar</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Culto</th><th>Adultos</th><th>Crianças</th><th>Visitantes</th><th>Voluntários</th></tr></thead><tbody id="attendanceBody"><tr><td colspan="6">Sem registos.</td></tr></tbody></table></div></div>
+          </div>
+        </div>
+
+        <div id="screen-cafe" class="screen" hidden><div class="section-title"><span class="overline">GESTÃO DE CAFÉ</span><h2>Atendimento, caixa e cozinha</h2></div><div class="panel feature-block"><span class="feature-icon">☕</span><h3>Integração em preparação</h3><p>O Café que funciona hoje na Lagoinha Pombal mantém-se separado durante a migração. Não disponibilizaremos os seus dados nem os seus acessos a outras igrejas.</p><p id="cafePermissionText" class="small-muted"></p></div></div>
+
+        <div id="screen-financeiro" class="screen" hidden><div class="section-title"><span class="overline">FINANCEIRO</span><h2>Entradas, saídas e conferência</h2></div><div class="panel feature-block"><span class="feature-icon">▤</span><h3>Integração segura pendente</h3><p>O protótipo financeiro existente utiliza uma base piloto separada desta nova plataforma. A migração será feita depois de confirmar permissões e os saldos iniciais, sem importar dados reais automaticamente.</p><p id="financePermissionText" class="small-muted"></p></div></div>
+
+        <div id="screen-escalas" class="screen" hidden><div class="section-title"><span class="overline">ESCALAS</span><h2>Ministérios e voluntários</h2></div><div class="panel feature-block"><span class="feature-icon">▦</span><h3>Planeado para uma próxima etapa</h3><p>Vamos acrescentar disponibilidade, escala, confirmação e substituição quando a estrutura de igrejas e utilizadores estiver validada.</p></div></div>
+
+        <div id="screen-equipa" class="screen" hidden>
+          <div class="section-title"><span class="overline">CONTROLO DE ACESSOS</span><h2>Utilizadores e permissões</h2><p>As permissões não são partilhadas entre igrejas.</p></div>
+          <div id="teamGate" class="gate" hidden>Somente o proprietário ou administrador pode gerir utilizadores e permissões.</div>
+          <div id="teamContent" hidden>
+            <div class="two-col">
+              <div class="panel"><h3>Convidar utilizador</h3><p class="small-muted">O convite será gerado com validade de sete dias. Envie a ligação apenas à pessoa indicada.</p>
+                <form id="inviteForm"><div class="form-grid">
+                  <label class="wide">Email<input id="inviteEmail" type="email" required placeholder="pessoa@igreja.pt"></label>
+                  <label>Perfil<select id="inviteRole"><option value="member">Membro da equipa</option><option value="pastor">Pastor</option><option value="financeiro">Financeiro</option><option value="admin">Administrador</option></select></label>
+                  <label>Módulo<select id="inviteModule"><option value="">Sem acesso inicial</option></select></label>
+                  <label>Permissão<select id="inviteLevel"><option value="view">Consultar</option><option value="edit">Registar/editar</option><option value="manage">Gerir</option></select></label>
+                </div><button class="primary" type="submit">Gerar convite seguro</button></form>
+                <div id="inviteOutput" class="invite-output" hidden><strong>Ligação gerada (mostrar apenas uma vez)</strong><input id="inviteUrl" readonly aria-label="Ligação de convite"><button type="button" id="copyInvite" class="secondary">Copiar ligação</button><p class="small-muted">A palavra-passe de acesso será definida pelo próprio convidado.</p></div>
+                <p class="message" id="inviteMessage" role="status"></p>
+              </div>
+              <div class="panel"><h3>Utilizadores da igreja</h3><div id="teamMembers"></div></div>
+            </div>
+            <div class="panel permissions-panel"><h3>Permissões por módulo</h3><p class="small-muted">Um utilizador pode ter acesso à Contagem sem poder consultar o Financeiro.</p><div id="permissionEditor"></div><p class="message" id="permissionsMessage"></p></div>
+          </div>
+        </div>
+
+        <div id="screen-igreja" class="screen" hidden>
+          <div class="section-title"><span class="overline">CONFIGURAÇÕES</span><h2>Minha igreja</h2></div>
+          <div class="panel">
+            <h3 id="orgDisplayName">—</h3><p id="orgDisplaySlug" class="small-muted"></p>
+            <form id="orgForm"><label>Nome da igreja<input id="orgNameInput" type="text" minlength="2" maxlength="140" required></label><button class="primary" type="submit">Guardar nome</button><p class="message" id="orgMessage" role="status"></p></form>
+            <p class="small-muted">Apenas proprietário e administrador podem alterar o nome. As licenças de módulos são ativadas pelo CultoNexo após validação.</p>
+          </div>
+        </div>
+
+        <footer class="workspace-footer">CultoNexo · RG Group — plataforma-piloto para igrejas. O conteúdo é restrito ao perfil autorizado.</footer>
+      </div>
+    </section>
+  </main>
+</body></html>

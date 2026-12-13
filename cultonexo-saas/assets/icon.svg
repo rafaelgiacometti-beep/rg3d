@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="CultoNexo">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#113e7a"/><stop offset="1" stop-color="#04152d"/></linearGradient><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0e6efd"/><stop offset=".48" stop-color="#18b4f1"/><stop offset="1" stop-color="#14ebba"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/><rect x="14" y="14" width="484" height="484" rx="103" fill="none" stroke="#1b68ac" stroke-width="4"/>
+<path d="M253 150C198 87 90 132 90 255c0 104 126 163 194 74l102-138v134" fill="none" stroke="url(#brand)" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M271 238l117 95" fill="none" stroke="#13d8be" stroke-width="67" stroke-linecap="round"/>
+<path d="M196 184v88M168 225h56" stroke="white" stroke-width="18" stroke-linecap="round"/>
+</svg>

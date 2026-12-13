@@ -1,0 +1,19 @@
+{
+  "name": "CultoNexo — Gestão inteligente para igrejas",
+  "short_name": "CultoNexo",
+  "description": "Gestão de igrejas: utilizadores, contagem, café, financeiro e escalas.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0a2143",
+  "background_color": "#0a2143",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
