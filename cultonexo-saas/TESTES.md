@@ -8,6 +8,7 @@
 - A igreja sem licença do módulo Financeiro não recebeu acesso a ele.
 - Um utilizador da Igreja A não conseguiu atribuir permissões à Igreja B.
 - Um utilizador sem associação não viu igrejas nem contagens.
+- Convite de utilização única: com email previamente confirmado, a primeira aceitação criou associação à igreja e acesso ao módulo; uma segunda tentativa foi recusada. O teste também foi revertido.
 - Os testes foram executados com `BEGIN ... ROLLBACK`. Não foram preservados movimentos nem cadastros temporários.
 
 ## Testes ainda obrigatórios antes do piloto
