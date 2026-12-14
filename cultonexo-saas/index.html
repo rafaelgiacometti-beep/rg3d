@@ -11,7 +11,8 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css?v=1">
-  <script type="module" src="./app.js?v=4"></script>
+  <script defer src="./vendor/qrcode-generator-2.0.4.js"></script>
+  <script type="module" src="./app.js?v=5"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir para o conteúdo</a>
@@ -236,6 +237,20 @@
               <h4>Por receber</h4><div id="mxCashQueue"></div>
             </section>
             <section id="mxPickupArea" hidden><h4>Pagos — por retirar</h4><div id="mxPickupQueue"></div></section>
+          </div>
+          <div class="panel" id="cafeQrPanel" hidden>
+            <h3>Pedidos públicos por QR Code</h3>
+            <p class="small-muted">Homologação: os pedidos aguardam aprovação pelo caixa. O QR temporário é válido por 12 horas; não é um cartaz permanente.</p>
+            <p id="cafeQrStatus" role="status" class="message"></p>
+            <section id="cafeQrManagement" hidden>
+              <label>Nome do Café<input id="cafeQrName" maxlength="120" minlength="2"></label>
+              <button type="button" class="secondary" id="cafeQrNameSave">Guardar nome</button>
+              <button type="button" class="primary" id="cafeQrOpen">Emitir QR (invalida o anterior)</button>
+              <button type="button" id="cafeQrClose">Fechar QR público</button>
+              <div id="cafeQrResult" hidden><label>Ligação<input id="cafeQrLink" readonly></label><canvas id="cafeQrCanvas" width="1" height="1" style="max-width:100%;height:auto"></canvas><button type="button" id="cafeQrDownload">Guardar QR como PNG</button></div>
+            </section>
+            <button type="button" id="cafeQrRefresh" class="secondary">Atualizar solicitações</button>
+            <div id="cafeQrQueue"></div>
           </div>
           <div class="panel" id="cafeFinancePanel" hidden>
             <h3>Resumo financeiro do Café e Marmitex</h3>
