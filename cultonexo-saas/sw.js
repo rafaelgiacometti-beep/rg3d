@@ -1,5 +1,5 @@
-const CACHE = "cultonexo-saas-static-v2";
-const STATIC = ["./index.html","./styles.css?v=1","./app.js?v=2","./assets/icon.svg","./manifest.webmanifest"];
+const CACHE = "cultonexo-saas-static-v3";
+const STATIC = ["./index.html","./styles.css?v=1","./app.js?v=3","./cafe-ops.js","./assets/icon.svg","./manifest.webmanifest"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(STATIC)).then(()=>self.skipWaiting()));
 });
