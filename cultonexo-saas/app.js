@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { createCafeOps } from "./cafe-ops.js";
 
 const $ = id => document.getElementById(id);
 const modules = [
@@ -47,6 +48,7 @@ function safeResult(result){
  if(result.error)throw result.error;
  return result.data;
 }
+const cafeOps=createCafeOps({state:S,can,activeOrg,isAdmin,report});
 function getInvite(){
  const hash=location.hash||"";
  if(/^#invite=[A-Za-z0-9_-]{32,128}$/.test(hash)){
@@ -84,6 +86,7 @@ function preview(){
  prepareSelected();
 }
 function leavePreview(){
+ cafeOps.reset(true);
  S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;
  S.demo=false;S.user=null;S.organizations=[];S.selected=null;S.licenses=[];S.grants=[];S.members=[];
  $("previewBanner").hidden=true;
@@ -189,6 +192,7 @@ async function newPassword(event){
  }catch(_){report("passwordMessage","Não foi possível atualizar a palavra-passe.",true);}
 }
 async function logout(){
+ cafeOps.reset(true);
  S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;renderCafe();
  if(S.demo){leavePreview();return;}
  if(S.api)await S.api.auth.signOut({scope:"local"});
@@ -234,7 +238,7 @@ async function loadOrganizations(){
 async function selectOrganization(id){
  const selected=S.organizations.find(o=>o.organization_id===id);
  if(!selected)return;
- S.selected=selected;S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;
+ cafeOps.reset();S.selected=selected;S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;
  S.grants=[];S.licenses=[];S.members=[];S.attendance=[];
  if(S.demo)applyDemoOrg();
  prepareSelected();showView("dashboardView");
@@ -316,7 +320,7 @@ function setScreen(id){
  for(const node of document.querySelectorAll(".screen"))node.hidden=node.id!=="screen-"+id;
  for(const button of document.querySelectorAll("[data-screen]"))button.classList.toggle("active",button.dataset.screen===id);
  if(id==="contagem")renderAttendance();
-  if(id==="cafe")loadCafe();
+  if(id==="cafe"){loadCafe();cafeOps.load();}
  if(id==="equipa")renderTeam();
  document.getElementById("main").scrollIntoView({block:"start",behavior:"auto"});
 }
@@ -361,7 +365,7 @@ async function cafeWrite(operation){
    if(epoch!==S.fetchEpoch||org!==activeOrg())return;
    safeResult(r);
    if(!Array.isArray(r.data)||r.data.length!==1)throw Error("Not permitted");
-   $("cafeProductForm").reset();await loadCafe();
+   $("cafeProductForm").reset();await loadCafe();await cafeOps.load();
  }catch(_){if(epoch===S.fetchEpoch)report("cafeStatus","Não foi possível guardar. Confirme a permissão.",true);}
  finally{if(epoch===S.fetchEpoch){S.cafeBusy=false;renderCafe();}}
 }
@@ -568,7 +572,8 @@ function bind(){
  for(const btn of document.querySelectorAll("[data-screen]"))btn.addEventListener("click",()=>setScreen(btn.dataset.screen));
  $("attendanceForm").addEventListener("submit",addAttendance);
  $("cafeProductForm").addEventListener("submit",addCafeProduct);
- $("cafeRefresh").addEventListener("click",loadCafe);
+ $("cafeRefresh").addEventListener("click",()=>{loadCafe();cafeOps.load();});
+ cafeOps.bind();
  $("attendanceRefresh").addEventListener("click",loadOrgData);
  $("inviteForm").addEventListener("submit",createInvite);
  $("copyInvite").addEventListener("click",async()=>{
