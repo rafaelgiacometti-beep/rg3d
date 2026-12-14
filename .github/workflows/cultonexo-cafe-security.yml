@@ -53,3 +53,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_service_security_test.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_marmitex_staging.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_marmitex_security_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_finance_summary_staging.sql
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_finance_summary_test.sql
