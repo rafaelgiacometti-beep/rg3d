@@ -36,6 +36,7 @@ jobs:
         run: |
           node --input-type=module --check < cultonexo-saas/app.js
           node --check cultonexo-saas/sw.js
+          node --input-type=module --check < cultonexo-saas/cafe-ops.js
       - name: Test SQL catalog in disposable database
         run: |
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/test_auth_harness.sql
