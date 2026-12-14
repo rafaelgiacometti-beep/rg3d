@@ -56,6 +56,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_marmitex_security_test.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_finance_summary_staging.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_finance_summary_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_qr_intake_staging.sql
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_qr_intake_test.sql
       - name: Restore synthetic backup into separate disposable database
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
