@@ -143,7 +143,7 @@ begin
   end if;
   return v_event.new_status;
  end if;
- if v_order.status<>case when p_action='deliver' then 'paid' else 'registered' end then raise exception 'Invalid state' using errcode='22023';end if;
+ if v_order.status<>(case when p_action='deliver' then 'paid' else 'registered' end) then raise exception 'Invalid state' using errcode='22023';end if;
  if p_action='pay' then
   if p_amount<>v_order.total_cents then raise exception 'Payment amount mismatch' using errcode='22023';end if;
   insert into public.cnx_cafe_payments(organization_id,order_id,request_id,amount_cents,method,actor) values(p_org,p_order,p_request,p_amount,p_method,auth.uid());
