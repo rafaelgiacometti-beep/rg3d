@@ -56,3 +56,13 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_marmitex_security_test.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_finance_summary_staging.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_finance_summary_test.sql
+      - name: Restore synthetic backup into separate disposable database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_restore_fixture.sql
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U postgres -d cultonexo_test -Fc > /tmp/cultonexo-test.dump
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres cultonexo_restore
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U postgres -d cultonexo_restore --exit-on-error < /tmp/cultonexo-test.dump
+          psql -X -d cultonexo_restore -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_restore_verify.sql
+          rm -f /tmp/cultonexo-test.dump
