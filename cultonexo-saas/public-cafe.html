@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Café e Cantina | CultoNexo</title><link rel="stylesheet" href="./styles.css?v=1">
+<script type="module" src="./public-cafe.js"></script>
+</head><body><main class="panel" style="max-width:760px;margin:16px auto;padding:20px">
+<h1 id="publicTitle">Café e Cantina</h1>
+<p>Pedidos para recolha na igreja. Pagamento no caixa; o envio não confirma a reserva nem garante stock.</p>
+<p id="publicStatus" class="message" role="status">A verificar o menu...</p>
+<section id="publicMenu" hidden>
+<label>Tipo de pedido<select id="publicChannel"><option value="cafe">Café</option><option value="marmitex">Marmitex</option></select></label>
+<label id="publicWeekLabel" hidden>Semana de retirada<select id="publicWeek"></select></label>
+<form id="publicItemForm">
+<label id="publicKindLabel">Tipo de item<select id="publicKind"><option value="unit">Produto</option><option value="combo">Combo</option></select></label>
+<label id="publicProductLabel">Item<select id="publicProduct"></select></label>
+<div id="publicComboFields" hidden><label>Combo<select id="publicCombo"></select></label><label>Alimento<select id="publicFood"></select></label><label>Bebida<select id="publicDrink"></select></label></div>
+<label>Quantidade<input id="publicQty" type="number" step="1" min="1" max="20" value="1" required></label>
+<button type="submit" class="secondary">Adicionar</button>
+</form>
+<h2>O seu pedido</h2><ul id="publicCart"></ul><p id="publicTotal"></p>
+<label>Nome para recolha<input id="publicName" required maxlength="100" minlength="2" autocomplete="given-name"></label>
+<p class="small-muted">O nome será usado pela equipa da igreja para identificar a recolha. Não introduza dados bancários.</p>
+<div id="publicChallenge"></div>
+<button type="button" class="primary" id="publicSubmit" disabled>Enviar pedido</button>
+<button type="button" id="publicRetry" hidden>Começar novo pedido</button>
+<p id="publicReceipt" role="status"></p>
+</section>
+</main></body></html>
