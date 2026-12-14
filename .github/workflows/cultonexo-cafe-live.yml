@@ -1,0 +1,30 @@
+name: CultoNexo Cafe deployed read-only check
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cultonexo-cafe-live.yml'
+      - 'cultonexo/cafe/tests/live-readonly.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser
+        run: |
+          cd cultonexo/cafe
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Check published module and portal
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 10 'https://rafaelgiacometti-beep.github.io/rg3d/cultonexo/?verify=cafe-transition' | grep -q 'href="./cafe/#/cliente"'; then break; fi
+            sleep 5
+          done
+          node cultonexo/cafe/tests/live-readonly.mjs
