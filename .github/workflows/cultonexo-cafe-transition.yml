@@ -1,0 +1,43 @@
+name: CultoNexo Cafe operational transition
+on:
+  push:
+    branches: [cultonexo/cafe-operational-transition]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate module scripts and assets
+        run: |
+          cd cultonexo/cafe
+          for f in app-v2.js config.js marmitex-app.js marmitex.js stock.js closeout.js; do node --input-type=module --check < "$f"; done
+          node --check sw.js
+          python3 - <<'PY'
+          import pathlib,re,json
+          root=pathlib.Path('.')
+          for file in list(root.glob('*.html'))+list(root.glob('*.js'))+list(root.glob('*.css')):
+              for ref in re.findall(r'["\x27](\./(?:assets/)?[^"\x27\s<>?#]+\.(?:js|css|svg|webp|html|webmanifest))(?:\?[^"\x27\s<>]*)?["\x27]',file.read_text()):
+                  assert (root/ref).is_file(), (file,ref)
+          m=json.loads((root/'manifest.webmanifest').read_text())
+          assert m['scope']=='./' and m['start_url']=='./#/cliente'
+          assert (root/'assets/logo-aprovada.webp').read_bytes()[:4]==b'RIFF'
+          print('STATIC_ASSETS_OK')
+          PY
+      - name: Install pinned browser runner
+        run: |
+          cd cultonexo/cafe
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cafe-transition-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/cultonexo/cafe/ >/dev/null && break; sleep 1; done
+          node cultonexo/cafe/tests/transition-browser.mjs
