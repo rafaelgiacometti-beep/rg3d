@@ -1,5 +1,5 @@
 import {CONFIG} from "./config.js";
-export function createCafeQr({state,can,activeOrg,report}){
+export function createCafeQr({state,can,activeOrg,report,onResolved}){
  const $=id=>document.getElementById(id);
  const node=(t,v)=>{const n=document.createElement(t);if(v!==undefined)n.textContent=String(v);return n;};
  const money=c=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(Number(c)/100);
@@ -75,7 +75,7 @@ export function createCafeQr({state,can,activeOrg,report}){
  }
  function resolve(r,accept){
   if(!data?.cashier||!window.confirm(accept?"Aceitar e validar o stock disponível?":"Recusar esta solicitação?"))return;
-  run(c=>c.api.rpc("cnx_cafe_qr_resolve",{p_org:c.org,p_id:r.id,p_accept:accept}));
+  run(c=>c.api.rpc("cnx_cafe_qr_resolve",{p_org:c.org,p_id:r.id,p_accept:accept}),()=>onResolved?.());
  }
  function saveName(){
   if(!data?.manage)return;
