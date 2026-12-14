@@ -67,7 +67,7 @@ jobs:
           psql -X -d cultonexo_restore -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_restore_verify.sql
           rm -f /tmp/cultonexo-test.dump
   browser-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
