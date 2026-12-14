@@ -1,4 +1,7 @@
 import { CONFIG } from "./config.js";
+import { createCafeOps } from "./cafe-ops.js";
+import { createCafeExtras } from "./cafe-extras.js";
+import { createCafeQr } from "./cafe-qr-admin.js";
 
 const $ = id => document.getElementById(id);
 const modules = [
@@ -8,7 +11,7 @@ const modules = [
   {code:"escalas",title:"Escalas e Equipas",symbol:"▦",intro:"Ministérios, voluntários, confirmações e substituições.",operational:false}
 ];
 const S={api:null,user:null,organizations:[],selected:null,members:[],grants:[],licenses:[],attendance:[],
-  demo:false,loaded:false,screen:"inicio",inviteToken:null,toastTimer:null,fetchEpoch:0,passwordRecovery:false};
+  cafe:[],cafeSeq:0,cafeBusy:false,demo:false,loaded:false,screen:"inicio",inviteToken:null,toastTimer:null,fetchEpoch:0,passwordRecovery:false};
 const configured=!!(CONFIG.supabaseUrl && CONFIG.supabasePublishableKey &&
  /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CONFIG.supabaseUrl) &&
  /^(sb_publishable_|eyJ)/.test(CONFIG.supabasePublishableKey));
@@ -47,6 +50,9 @@ function safeResult(result){
  if(result.error)throw result.error;
  return result.data;
 }
+const cafeOps=createCafeOps({state:S,can,activeOrg,isAdmin,report});
+const cafeExtras=createCafeExtras({state:S,can,activeOrg,report});
+const cafeQr=createCafeQr({state:S,can,activeOrg,report,onResolved:()=>{cafeOps.load();cafeExtras.load();}});
 function getInvite(){
  const hash=location.hash||"";
  if(/^#invite=[A-Za-z0-9_-]{32,128}$/.test(hash)){
@@ -84,6 +90,8 @@ function preview(){
  prepareSelected();
 }
 function leavePreview(){
+ cafeOps.reset(true);cafeExtras.reset(true);cafeQr.reset();
+ S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;
  S.demo=false;S.user=null;S.organizations=[];S.selected=null;S.licenses=[];S.grants=[];S.members=[];
  $("previewBanner").hidden=true;
  history.replaceState(null,"",location.pathname);
@@ -188,6 +196,8 @@ async function newPassword(event){
  }catch(_){report("passwordMessage","Não foi possível atualizar a palavra-passe.",true);}
 }
 async function logout(){
+ cafeOps.reset(true);cafeExtras.reset(true);cafeQr.reset();
+ S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;renderCafe();
  if(S.demo){leavePreview();return;}
  if(S.api)await S.api.auth.signOut({scope:"local"});
  S.user=null;S.organizations=[];S.selected=null;S.members=[];S.licenses=[];S.grants=[];S.attendance=[];
@@ -232,7 +242,7 @@ async function loadOrganizations(){
 async function selectOrganization(id){
  const selected=S.organizations.find(o=>o.organization_id===id);
  if(!selected)return;
- S.selected=selected;S.fetchEpoch++;
+ cafeOps.reset();cafeExtras.reset();cafeQr.reset();S.selected=selected;S.fetchEpoch++;S.cafeSeq++;S.cafe=[];S.cafeBusy=false;
  S.grants=[];S.licenses=[];S.members=[];S.attendance=[];
  if(S.demo)applyDemoOrg();
  prepareSelected();showView("dashboardView");
@@ -286,9 +296,9 @@ async function loadOrgData(){
  }
 }
 function renderAll(){
- renderCards();renderAttendance();renderTeam();
+ renderCards();renderAttendance();renderTeam();renderCafe();
  text("statModules",modules.filter(m=>can(m.code)&&m.operational).length);
- text("cafePermissionText",license("cafe")?"O módulo está previsto para a sua igreja; a ligação segura ainda será implementada.":"Este módulo não está ativo para a sua igreja.");
+ text("cafePermissionText",can("cafe")?"Catálogo nativo em validação.":license("cafe")?"Não tem permissão para este módulo.":"Este módulo não está ativo para a sua igreja.");
  text("financePermissionText",license("financeiro")?"A licença está preparada, mas a migração de dados e o fecho de segurança ainda são necessários.":"Este módulo não está ativo para a sua igreja.");
 }
 function renderCards(){
@@ -314,8 +324,67 @@ function setScreen(id){
  for(const node of document.querySelectorAll(".screen"))node.hidden=node.id!=="screen-"+id;
  for(const button of document.querySelectorAll("[data-screen]"))button.classList.toggle("active",button.dataset.screen===id);
  if(id==="contagem")renderAttendance();
+  if(id==="cafe"){loadCafe();cafeOps.load();cafeExtras.load();cafeQr.load();}
+ if(id==="financeiro")cafeExtras.financeVisibility();
  if(id==="equipa")renderTeam();
  document.getElementById("main").scrollIntoView({block:"start",behavior:"auto"});
+}
+function renderCafe(){
+ const allowed=!!S.selected&&can("cafe"),manage=allowed&&can("cafe","manage")&&!S.demo;
+ $("cafeContent").hidden=!allowed;
+ $("cafeProductForm").hidden=!manage;
+ $("cafeSave").disabled=!manage||S.cafeBusy;
+ $("cafeRefresh").disabled=!allowed||S.cafeBusy;
+ const root=$("cafeRows");root.replaceChildren();
+ if(!allowed)return;
+ const rows=S.demo?[{name:"Produto de exemplo",category:"Demonstração",price_cents:150,active:false}]:S.cafe;
+ for(const row of rows){
+   const tr=document.createElement("tr");
+   for(const v of [row.name,row.category,row.price_cents===null?"Apenas combo":new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(row.price_cents/100),row.active?"Ativo":"Inativo"]){
+     const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);
+   }
+   const td=document.createElement("td");
+   if(manage){
+     const btn=document.createElement("button");btn.type="button";btn.textContent=row.active?"Desativar":"Ativar";btn.disabled=S.cafeBusy;
+     btn.addEventListener("click",()=>toggleCafeProduct(row.id,!row.active));td.append(btn);
+   }else td.textContent="—";
+   tr.append(td);root.append(tr);
+ }
+}
+async function loadCafe(){
+ const seq=++S.cafeSeq,epoch=S.fetchEpoch,org=activeOrg();
+ S.cafe=[];renderCafe();report("cafeStatus","");
+ if(!can("cafe")||S.demo||!S.api||!org)return;
+ try{
+   const r=await S.api.from("cnx_cafe_products").select("id,name,category,price_cents,active,sort_order").eq("organization_id",org).order("sort_order").order("name").limit(500);
+   if(seq!==S.cafeSeq||epoch!==S.fetchEpoch||org!==activeOrg()||!can("cafe"))return;
+   S.cafe=safeResult(r)||[];renderCafe();
+   report("cafeStatus",S.cafe.length?"Catálogo atualizado.":"Nenhum produto registado.");
+ }catch(_){if(seq===S.cafeSeq&&epoch===S.fetchEpoch){S.cafe=[];renderCafe();report("cafeStatus","Não foi possível carregar o catálogo.",true);}}
+}
+async function cafeWrite(operation){
+ if(S.demo||!can("cafe","manage")||S.cafeBusy||!S.api||!activeOrg())return;
+ const org=activeOrg(),epoch=S.fetchEpoch;S.cafeBusy=true;renderCafe();
+ try{
+   const r=await operation(org);
+   if(epoch!==S.fetchEpoch||org!==activeOrg())return;
+   safeResult(r);
+   if(!Array.isArray(r.data)||r.data.length!==1)throw Error("Not permitted");
+   $("cafeProductForm").reset();await loadCafe();await cafeOps.load();await cafeExtras.load();await cafeQr.load();
+ }catch(_){if(epoch===S.fetchEpoch)report("cafeStatus","Não foi possível guardar. Confirme a permissão.",true);}
+ finally{if(epoch===S.fetchEpoch){S.cafeBusy=false;renderCafe();}}
+}
+async function addCafeProduct(e){
+ e.preventDefault();
+ const name=trim("cafeName"),category=trim("cafeCategory"),price=trim("cafePrice").replace(",",".");
+ if(!name||name.length>120||!category||category.length>80||!/^\d{1,6}(\.\d{1,2})?$/.test(price)){report("cafeStatus","Verifique o nome, a categoria e o preço.",true);return;}
+ const cents=Math.round(Number(price)*100);
+ if(!Number.isSafeInteger(cents)||cents<0||cents>10000000){report("cafeStatus","Preço inválido.",true);return;}
+ await cafeWrite(org=>S.api.from("cnx_cafe_products").insert({organization_id:org,name,category,price_cents:cents,active:false}).select("id"));
+}
+async function toggleCafeProduct(id,active){
+ if(!S.cafe.some(row=>row.id===id))return;
+ await cafeWrite(org=>S.api.from("cnx_cafe_products").update({active}).eq("organization_id",org).eq("id",id).select("id"));
 }
 function renderAttendance(){
  const eligible=can("contagem"),editable=can("contagem","edit")&&!S.demo;
@@ -507,6 +576,9 @@ function bind(){
  $("orgSwitcher").addEventListener("change",e=>selectOrganization(e.target.value));
  for(const btn of document.querySelectorAll("[data-screen]"))btn.addEventListener("click",()=>setScreen(btn.dataset.screen));
  $("attendanceForm").addEventListener("submit",addAttendance);
+ $("cafeProductForm").addEventListener("submit",addCafeProduct);
+ $("cafeRefresh").addEventListener("click",()=>{loadCafe();cafeOps.load();cafeExtras.load();cafeQr.load();});
+ cafeOps.bind();cafeExtras.bind();cafeQr.bind();
  $("attendanceRefresh").addEventListener("click",loadOrgData);
  $("inviteForm").addEventListener("submit",createInvite);
  $("copyInvite").addEventListener("click",async()=>{
