@@ -66,3 +66,22 @@ jobs:
           docker exec -i "$POSTGRES_CONTAINER" pg_restore -U postgres -d cultonexo_restore --exit-on-error < /tmp/cultonexo-test.dump
           psql -X -d cultonexo_restore -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_restore_verify.sql
           rm -f /tmp/cultonexo-test.dump
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser test runner
+        run: |
+          cd cultonexo-saas
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Browser smoke tests with synthetic backend
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/cultonexo-browser-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/cultonexo-saas/ >/dev/null && break; sleep 1; done
+          node cultonexo-saas/tests/cafe-browser-smoke.mjs
