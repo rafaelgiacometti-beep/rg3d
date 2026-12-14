@@ -24,3 +24,19 @@ Um único CultoNexo, com licença do módulo por organização, identidade confi
 - Não se altera organization_id nem id pelo cliente.
 - Anónimo não consegue ler nem escrever tabelas do catálogo.
 - Nenhuma alteração em produção nesta fase.
+
+
+## Entregas desta fase
+- Interface nativa de catálogo: leitura, criação e ativação de produtos.
+- `cafe_operations_staging.sql`: registo interno de pedidos, stock e idempotência.
+- `cafe_combos_staging.sql`: combos configuráveis e consumo agregado de stock, incluindo artigos sem stock controlado.
+- `cafe_history_import_staging.sql`: importação única, com arquivo privado, produtos, combos, stock e histórico financeiro sem reabrir pedidos.
+- Workflow de CI: executa as migrações em PostgreSQL descartável com autenticação simulada, sem dados reais.
+- Testes CI de catálogo, operações, combos e importação histórica concluídos com sucesso (execução 49288509091).
+
+## Gates restantes — não autorizar produção
+- Aplicar em projeto Supabase de homologação e testar JWT, PostgREST, Edge Functions, sessões e interface no navegador.
+- Terminar interfaces e permissões específicas de caixa, cozinha, retirada, stock, combos e Marmitex; pedidos públicos, fechamento de pedidos, pagamentos registados e integração financeira.
+- Validar mapeamento de utilizadores sem copiar credenciais, backup externo e recuperação.
+- Fazer ensaio de migração com snapshot privado e reconciliação de totais, atualizar dados no corte final, manter opção de retorno.
+- Auditar RSS 1.0, publicar e redirecionar links antigos somente depois do aceite funcional.
