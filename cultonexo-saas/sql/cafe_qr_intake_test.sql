@@ -34,7 +34,7 @@ end $t$;
 reset role;
 set local role anon;
 do $t$ begin
- if has_function_privilege('anon','public.cnx_cafe_qr_menu(text)','execute') or has_function_privilege('anon','public.cnx_cafe_qr_submit(text,uuid,text,uuid,text,jsonb)','execute') or has_table_privilege('anon','cnx_private.cafe_qr_requests','select') then raise exception 'anonymous database exposure';end if;
+ if has_function_privilege('anon','public.cnx_cafe_qr_menu(text)','execute') or has_function_privilege('anon','public.cnx_cafe_qr_submit(text,uuid,text,uuid,text,jsonb)','execute') or has_schema_privilege('anon','cnx_private','usage') then raise exception 'anonymous database exposure';end if;
 end $t$;
 reset role;
 set local role service_role;
