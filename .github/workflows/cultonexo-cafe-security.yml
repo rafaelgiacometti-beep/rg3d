@@ -42,3 +42,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/schema.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_catalog_staging.sql
           psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_catalog_security_test.sql
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_operations_staging.sql
+          psql -X -v ON_ERROR_STOP=1 -f cultonexo-saas/sql/cafe_operations_security_test.sql
