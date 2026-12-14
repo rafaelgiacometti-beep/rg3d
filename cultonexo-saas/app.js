@@ -331,7 +331,7 @@ function renderCafe(){
  const rows=S.demo?[{name:"Produto de exemplo",category:"Demonstração",price_cents:150,active:false}]:S.cafe;
  for(const row of rows){
    const tr=document.createElement("tr");
-   for(const v of [row.name,row.category,new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(row.price_cents/100),row.active?"Ativo":"Inativo"]){
+   for(const v of [row.name,row.category,row.price_cents===null?"Apenas combo":new Intl.NumberFormat("pt-PT",{style:"currency",currency:"EUR"}).format(row.price_cents/100),row.active?"Ativo":"Inativo"]){
      const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);
    }
    const td=document.createElement("td");
