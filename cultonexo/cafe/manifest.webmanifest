@@ -1,0 +1,19 @@
+{
+  "name": "CultoNexo · Lagoinha Café",
+  "short_name": "Café · CultoNexo",
+  "description": "Lagoinha Café: cardápio e pedidos, pagamento no balcão e acompanhamento da retirada",
+  "start_url": "./#/cliente",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#130F0D",
+  "theme_color": "#130F0D",
+  "icons": [
+    {
+      "src": "./assets/icon.svg?v=4.4",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./"
+}
