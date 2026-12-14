@@ -54,7 +54,7 @@ try {
  assert.equal(await page.locator("#cafeRows").innerText(),"");
  await page.goto(base);
  await visible("#dashboardView");
- await page.waitForFunction(()=>document.querySelector("#statModules").textContent!=="0");
+ await page.waitForFunction(()=>document.querySelector("#cafePermissionText").textContent.includes("Catálogo nativo"));
  await click('[data-screen="cafe"]');
  await visible("#cafeOperations");
  await visible("#mxPanel");
@@ -65,7 +65,6 @@ try {
  await click("#cafeOrderItemForm button");
  assert.match(await page.locator("#cafeCartRows").innerText(),/Produto exclusivo A/);
  await click("#cafeSubmitOrder");
- await page.getByText("Pedido mock-order-1".slice(0,0)+"Pedido order-1",{exact:false}).count(); // queue labels are shortened; assert the action instead.
  const pay=page.getByRole("button",{name:"Confirmar valor recebido",exact:true});
  await pay.waitFor({state:"visible"});
  page.once("dialog",d=>d.accept());
