@@ -38,6 +38,8 @@ jobs:
           node --check cultonexo-saas/sw.js
           node --input-type=module --check < cultonexo-saas/cafe-ops.js
           node --input-type=module --check < cultonexo-saas/cafe-extras.js
+          node --input-type=module --check < cultonexo-saas/cafe-qr-admin.js
+          node --input-type=module --check < cultonexo-saas/public-cafe.js
           node cultonexo-saas/tests/cafe-qr-gateway.mjs
       - name: Test SQL catalog in disposable database
         run: |
