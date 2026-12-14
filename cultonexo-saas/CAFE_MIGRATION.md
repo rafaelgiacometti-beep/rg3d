@@ -40,3 +40,27 @@ Um único CultoNexo, com licença do módulo por organização, identidade confi
 - Validar mapeamento de utilizadores sem copiar credenciais, backup externo e recuperação.
 - Fazer ensaio de migração com snapshot privado e reconciliação de totais, atualizar dados no corte final, manter opção de retorno.
 - Auditar RSS 1.0, publicar e redirecionar links antigos somente depois do aceite funcional.
+
+
+## Atualização — 14/12/2026: QR público e segurança
+- Código de caixa, cozinha, Marmitex e resumo financeiro integrado nas telas nativas.
+- `cafe_qr_intake_staging.sql`: QR temporário por igreja, revogação, catálogo limitado, fila de solicitações, idempotência e aprovação do caixa.
+- Gateway `supabase/functions/cultonexo-cafe-public`: desativado por padrão. Chave de servidor dedicada, origem HTTPS explícita, Turnstile verificado no servidor e erros genéricos.
+- `public-cafe.html`: pedidos públicos Café/Marmitex e repetição com o mesmo identificador, sem preço confiado ao navegador.
+- Não existe reserva confirmada nem desconto de stock antes de aprovação do caixa. O QR desta fase dura 12h; não substituir os cartazes permanentes antigos sem validar a experiência de uso e o redirecionamento.
+- Não há cobrança automática. A aprovação utiliza os procedimentos existentes de preços, stock e capacidade. O cliente recebe uma referência de solicitação, não um comprovativo de pagamento.
+- Testes SQL e unitários do gateway aprovados na execução 49308923127; testes de sintaxe e navegador do painel aprovados na execução 49309699675.
+- A reconciliação de 16 tabelas/271 registos da cópia privada foi confirmada; repetir no momento do corte.
+- A migração continua bloqueada até homologação em Supabase real, tratamento de pedidos históricos em estados ativos, configuração de CAPTCHA e gateway, ensaio de transferência e autorização operacional de corte.
+
+## Configuração da homologação QR (não usar dados reais)
+1. Usar projeto dedicado autorizado, aplicar schema e scripts na ordem do workflow de CI. Confirmar que apenas `public` está exposto no Data API; esquemas privados não podem ser expostos.
+2. Criar uma chave secreta de servidor com nome `cafe-gateway`; disponibilizar somente nas secrets da Edge Function. Não introduzir no frontend, SQL, repositório, logs ou chat.
+3. Configurar `CAFE_SECRET_KEY_NAME=cafe-gateway`, `CAFE_PUBLIC_ORIGIN` com origem HTTPS exata e `CAFE_TURNSTILE_SECRET` com segredo do widget. Manter `CAFE_PUBLIC_ENABLED=false` até validar. A função é pública na rede (verify_jwt=false), mas apenas implementa menu e pedido; não usa JWT do visitante para conceder privilégios.
+4. Configurar widget Turnstile para o hostname autorizado, ação cafe_order e limites de tráfego. A proteção por IP precisa ser configurada no ponto de entrada efetivo; CORS não substitui autenticação nem proteção contra abuso. Não ativar o serviço se a origem direta puder contornar os limites definidos.
+5. Preencher apenas a URL Supabase, chave publicável, endpoint público, site key Turnstile e indicador de ativação em config.js. Não usar chave privilegiada no cliente.
+6. Confirmar testes reais de Auth/JWT, isolamento, segredo de servidor, CAPTCHA, tentativas inválidas, limites, QR rotacionado, indisponibilidade, idempotência, fluxo de caixa, pedido Marmitex, stock e privacidade.
+7. Definir retenção dos nomes de recolha, tratamento de solicitações antigas e gestão de cancelamentos. Validar o redirecionamento dos QR antigos e o plano de retorno antes de substituir o app.
+
+## RSS 1.0 — permissões futuras
+Nos projetos atuais RG ObraPro, RG Food e CultoNexo, novas tabelas de public e novas funções criadas pelo papel postgres passaram a exigir concessão explícita ao cliente. As ACLs existentes não foram alteradas. As próximas migrações têm de declarar os GRANTs necessários, incluindo service_role quando aplicável; testar com anon/authenticated/service_role e manter RLS ativo. A retirada de EXECUTE de PUBLIC é global apenas para futuras funções criadas por postgres.
