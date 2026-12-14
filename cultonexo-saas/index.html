@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css?v=1">
-  <script type="module" src="./app.js?v=1"></script>
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Ir para o conteúdo</a>
@@ -141,7 +141,21 @@
           </div>
         </div>
 
-        <div id="screen-cafe" class="screen" hidden><div class="section-title"><span class="overline">GESTÃO DE CAFÉ</span><h2>Atendimento, caixa e cozinha</h2></div><div class="panel feature-block"><span class="feature-icon">☕</span><h3>Integração em preparação</h3><p>O Café que funciona hoje na Lagoinha Pombal mantém-se separado durante a migração. Não disponibilizaremos os seus dados nem os seus acessos a outras igrejas.</p><p id="cafePermissionText" class="small-muted"></p></div></div>
+        <div id="screen-cafe" class="screen" hidden>
+          <div class="section-title"><span class="overline">GESTÃO DE CAFÉ</span><h2>Café e Cantina</h2></div>
+          <div class="panel"><h3>Catálogo da igreja</h3><p id="cafePermissionText" class="small-muted"></p><p id="cafeStatus" class="message" role="status"></p>
+          <div id="cafeContent" hidden>
+            <p class="small-muted">Fase de teste: catálogo nativo. Pedidos, pagamentos, stock e dados históricos ainda não migrados.</p>
+            <button type="button" id="cafeRefresh" class="secondary">Atualizar catálogo</button>
+            <div class="table-wrap"><table><thead><tr><th>Produto</th><th>Categoria</th><th>Preço</th><th>Estado</th><th>Ação</th></tr></thead><tbody id="cafeRows"></tbody></table></div>
+            <form id="cafeProductForm" hidden>
+              <h3>Novo produto</h3>
+              <label>Nome<input id="cafeName" required maxlength="120"></label>
+              <label>Categoria<input id="cafeCategory" required maxlength="80"></label>
+              <label>Preço (€)<input id="cafePrice" required inputmode="decimal" maxlength="10" placeholder="0,00"></label>
+              <button id="cafeSave" type="submit" class="primary">Guardar como inativo</button>
+            </form>
+          </div></div></div>
 
         <div id="screen-financeiro" class="screen" hidden><div class="section-title"><span class="overline">FINANCEIRO</span><h2>Entradas, saídas e conferência</h2></div><div class="panel feature-block"><span class="feature-icon">▤</span><h3>Integração segura pendente</h3><p>O protótipo financeiro existente utiliza uma base piloto separada desta nova plataforma. A migração será feita depois de confirmar permissões e os saldos iniciais, sem importar dados reais automaticamente.</p><p id="financePermissionText" class="small-muted"></p></div></div>
 
