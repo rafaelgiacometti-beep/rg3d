@@ -4,5 +4,8 @@ export const CONFIG = Object.freeze({
   supabaseUrl: "",
   supabasePublishableKey: "",
   acceptanceFunction: "cultonexo-accept-invite",
-  appBaseUrl: ""
+  appBaseUrl: "",
+  cafePublicEnabled: false,
+  cafePublicEndpoint: "",
+  cafeTurnstileSiteKey: ""
 });
