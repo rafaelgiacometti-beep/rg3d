@@ -17,7 +17,7 @@ revoke all on public.cn_module_catalog from public, anon, authenticated;
 grant select on public.cn_module_catalog to authenticated;
 create policy cn_catalog_admin on public.cn_module_catalog for select to authenticated using (exists(select 1 from public.cn_platform_admins where user_id=(select auth.uid())));
 insert into public.cn_module_catalog(module_key,name,enforcement_ready) values
- ('contagem','Contagem de cultos',false),('cafe','Gestão de Café',false),('financeiro','Financeiro e Dízimos',false),('escalas','Escalas e Equipas',false),('consolidacao','Consolidação e Acolhimento',false);
+ ('contagem','Contagem de cultos',false),('cafe','Gestão de Café',false),('financeiro','Financeiro e Dízimos',false),('escalas','Escalas e Equipas',false),('consolidacao','Consolidação e Acolhimento',true);
 create table public.cn_module_audit (
  id bigint generated always as identity primary key,
  organization_id uuid not null references public.cn_organizations(id) on delete restrict,
@@ -55,10 +55,17 @@ begin
    insert into public.cn_module_audit(organization_id,module_key,previous_enabled,enabled,actor_id)
    values(new.organization_id,new.module_key,null,new.enabled,auth.uid());
  end if;
- new.updated_at=now();
  return new;
 end $$;
 revoke all on function cn_admin_private.audit_entitlement() from public, anon, authenticated;
-create trigger cn_audit_entitlement_change before insert or update of enabled on public.cn_module_entitlements
+create trigger cn_audit_entitlement_change after insert or update of enabled on public.cn_module_entitlements
  for each row execute function cn_admin_private.audit_entitlement();
+create function cn_admin_private.stamp_entitlement() returns trigger language plpgsql security invoker set search_path='' as $
+begin
+ if new.enabled is distinct from old.enabled then new.updated_at=now(); end if;
+ return new;
+end $;
+revoke all on function cn_admin_private.stamp_entitlement() from public, anon, authenticated;
+create trigger cn_stamp_entitlement before update of enabled on public.cn_module_entitlements
+ for each row execute function cn_admin_private.stamp_entitlement();
 commit;
