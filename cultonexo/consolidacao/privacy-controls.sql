@@ -62,4 +62,13 @@ grant execute on function cn_consol_private.erase_person(uuid,uuid) to authentic
 create function public.cn_erase_consolidation_person(p_org uuid,p_person uuid) returns boolean language sql security invoker set search_path='' as $$select cn_consol_private.erase_person(p_org,p_person)$$;
 revoke all on function public.cn_erase_consolidation_person(uuid,uuid) from public,anon;
 grant execute on function public.cn_erase_consolidation_person(uuid,uuid) to authenticated;
+create function cn_consol_private.clear_portrait_on_withdrawal() returns trigger language plpgsql security definer set search_path='' as $
+begin
+ if old.contact_allowed and not new.contact_allowed then
+  delete from public.cn_consolidation_portraits where organization_id=new.organization_id and person_id=new.id;
+ end if;
+ return new;
+end $;
+revoke all on function cn_consol_private.clear_portrait_on_withdrawal() from public,anon,authenticated;
+create trigger cn_consol_clear_portrait after update of contact_allowed on public.cn_consolidation_people for each row execute function cn_consol_private.clear_portrait_on_withdrawal();
 commit;
