@@ -1,0 +1,11 @@
+begin;
+-- Financeiro: entitlement is additive to existing individual finance roles.
+create policy cn_finance_entitlement_read on public.cn_module_entitlements for select to authenticated using(module_key='financeiro' and exists(select 1 from public.cn_memberships m where m.organization_id=cn_module_entitlements.organization_id and m.user_id=auth.uid() and m.active and m.role in ('financeiro','pastor')));
+create policy cn_finance_accounts_license on public.cn_accounts as restrictive for all to authenticated using(exists(select 1 from public.cn_module_entitlements e where e.organization_id=cn_accounts.organization_id and e.module_key='financeiro' and e.enabled)) with check(exists(select 1 from public.cn_module_entitlements e where e.organization_id=cn_accounts.organization_id and e.module_key='financeiro' and e.enabled));
+create policy cn_finance_entries_license on public.cn_entries as restrictive for all to authenticated using(exists(select 1 from public.cn_module_entitlements e where e.organization_id=cn_entries.organization_id and e.module_key='financeiro' and e.enabled)) with check(exists(select 1 from public.cn_module_entitlements e where e.organization_id=cn_entries.organization_id and e.module_key='financeiro' and e.enabled));
+create policy cn_finance_checks_license on public.cn_cash_checks as restrictive for all to authenticated using(exists(select 1 from public.cn_module_entitlements e where e.organization_id=cn_cash_checks.organization_id and e.module_key='financeiro' and e.enabled)) with check(exists(select 1 from public.cn_module_entitlements e where e.organization_id=cn_cash_checks.organization_id and e.module_key='financeiro' and e.enabled));
+-- Keep access for existing active finance tenants; do not activate any new tenant.
+insert into public.cn_module_entitlements(organization_id,module_key,enabled)
+select distinct organization_id,'financeiro',true from public.cn_memberships where active and role in ('financeiro','pastor') on conflict(organization_id,module_key) do nothing;
+update public.cn_module_catalog set enforcement_ready=true where module_key='financeiro';
+commit;
