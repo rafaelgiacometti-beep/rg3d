@@ -14,7 +14,7 @@ async function authz(){
  const admins=check(await api.from('cn_platform_admins').select('user_id').eq('user_id',user.id).limit(1));
  if(!admins.length){msg('Acesso negado. A sua conta não está autorizada como Super Admin.');return}
  orgs=check(await api.from('cn_organizations').select('id,name').order('name'));
- catalog=check(await api.from('cn_module_catalog').select('module_key,name,enforcement_ready').order('name'));
+ catalog=check(await api.from('cn_module_catalog').select('module_key,name,enforcement_ready,legacy_organization_id').order('name'));
  $('org').replaceChildren(...orgs.map(o=>new Option(o.name,o.id)));
  $('panel').hidden=false;$('history').hidden=false;
  if(orgs.length)await load();else msg('Nenhuma igreja cadastrada.');
@@ -36,8 +36,9 @@ async function load(){
  for(const m of catalog){
  const label=document.createElement('label'), desc=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('small'), toggle=document.createElement('input');
  title.textContent=m.name;
- detail.textContent=m.enforcement_ready?'Controlo de acesso no banco disponível · integração da aplicação em validação':'Integração de segurança pendente';
- desc.append(title,detail);toggle.type='checkbox';toggle.checked=flags.get(m.module_key)===true;toggle.disabled=!m.enforcement_ready||busy;
+ const available=m.enforcement_ready&&(!m.legacy_organization_id||m.legacy_organization_id===id);
+ detail.textContent=available?(m.legacy_organization_id?'Controlo ativo · instalação existente da igreja':'Controlo de acesso ativo'):(m.module_key==='escalas'?'Módulo em desenvolvimento':m.legacy_organization_id?'Instalação ainda não disponível para esta igreja':'Integração de segurança pendente');
+ desc.append(title,detail);toggle.type='checkbox';toggle.checked=flags.get(m.module_key)===true;toggle.disabled=!available||busy;
  toggle.setAttribute('aria-label',m.name);
  toggle.addEventListener('change',()=>save(id,m.module_key,toggle.checked,flags.has(m.module_key)));
  label.append(desc,toggle);$('modules').append(label);
