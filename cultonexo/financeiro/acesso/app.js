@@ -42,7 +42,8 @@ function errorOr(result){if(result.error)throw result.error;return result.data;}
 async function getMemberships(){
  const response=await api.from("cn_memberships").select("organization_id,role,active").eq("user_id",user.id).eq("active",true);
  const data=errorOr(response)||[];
- const filtered=data.filter(m=>m.role==="financeiro"||m.role==="pastor");
+ let filtered=data.filter(m=>m.role==="financeiro"||m.role==="pastor");
+ if(filtered.length){const flags=errorOr(await api.from("cn_module_entitlements").select("organization_id").eq("module_key","financeiro").eq("enabled",true).in("organization_id",filtered.map(m=>m.organization_id)))||[];filtered=filtered.filter(m=>flags.some(f=>f.organization_id===m.organization_id));}
  if(!filtered.length)return[];
  const orgs=errorOr(await api.from("cn_organizations").select("id,name").in("id",filtered.map(m=>m.organization_id)))||[];
  return filtered.flatMap(m=>{
@@ -139,7 +140,7 @@ async function loadData(){
  }catch(err){
    console.error("Financeiro read failed:",err?.code||"unknown");
    accounts=[];entries=[];checks=[];
-   message("historyMessage","Não foi possível consultar os dados. Confirme a autorização e tente novamente.",true);
+   show("pendingView");message("pendingMessage","Não foi possível consultar os dados. Confirme a autorização e a ativação do módulo.",true);
  }finally{busy=false;$("orgSelect").disabled=false;}
 }
 function populateAccounts(){
