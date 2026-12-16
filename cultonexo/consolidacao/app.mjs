@@ -16,7 +16,7 @@ function button(txt,fn,cls){const n=el('button',txt,cls);n.type='button';n.oncli
 function field(name,control){const n=el('label',name);n.append(control);return n}
 function select(values,value){const s=el('select');for(const [v,t] of Object.entries(values))s.add(new Option(t,v));s.value=value??'';return s}
 function phone(v){const n=String(v).replace(/[\s()-]/g,'');if(!/^\+[1-9]\d{7,14}$/.test(n))throw new Error('Use um número internacional válido, por exemplo +351 seguido de nove dígitos.');return n}
-function nullableBool(v){return v===''?null:v==='true'}
+function nullableBool(v){return !v?null:v==='true'}
 function error(e){msg('Não foi possível concluir a operação. '+(e.message||'Tente novamente.'))}
 async function run(fn){if(busy)return;busy=true;try{msg('');await fn()}catch(e){error(e)}finally{busy=false}}
 async function allRows(build){
@@ -24,17 +24,55 @@ async function allRows(build){
   const page=check(await build().range(start,start+499));out.push(...page);if(page.length<500)return out;
  }
 }
-function clearData(){epoch++;detailEpoch++;current=null;selected=null;people=[];events=[];roster=[];qr=null;$('people').replaceChildren();$('stats').replaceChildren();$('detail').replaceChildren();$('qrResult').hidden=true;$('qrPanel').hidden=true;$('notice').value='';$('qrEnabled').checked=false;$('intakeLink').removeAttribute('href');$('qrCanvas').getContext('2d').clearRect(0,0,240,240)}
+let page=0,dirty=false;
+const optional=['address','baptism','other_church'];
+function showPage(n){
+ if(!current||([1,4,5,6].includes(n)&&current.role!=='coordinator'))n=0;
+ page=n;
+ document.querySelectorAll('[data-view]').forEach(x=>x.hidden=!x.dataset.view.split(',').includes(String(n)));
+ document.querySelectorAll('[data-page]').forEach(x=>{
+ x.hidden=x.hasAttribute('data-admin')&&current?.role!=='coordinator';
+ x.setAttribute('aria-current',+x.dataset.page===n?'page':'false')
+ });
+ $('listTitle').textContent=n===3?'Acompanhamentos':'Pessoas';
+ if(n===2||n===3){$('filter').value='';$('search').value='';selected=null;detailEpoch++;$('detail').replaceChildren();renderList()}
+}
+document.querySelectorAll('[data-page],[data-go]').forEach(b=>b.onclick=()=>{if(current&&!busy){msg('');showPage(Number(b.dataset.page??b.dataset.go))}});
+function drawHome(){
+ const pending=people.filter(p=>p.contact_allowed&&!['integrated','no_contact'].includes(p.status));
+ const due=p=>p.next_contact_at?Date.parse(p.next_contact_at):!first(p)?Date.parse(p.created_at)+current.hours*3600000:Infinity;
+ const queue=pending.filter(p=>Number.isFinite(due(p))).sort((a,b)=>due(a)-due(b)).slice(0,6);
+ $('next').replaceChildren(...queue.map(p=>button(p.name+' · '+(p.next_contact_at?'Agendado':'Primeiro contacto até')+' · '+fmt(due(p)),async()=>{showPage(3);await detail(p.id);$('detail').scrollIntoView({block:'start'})},'person')));
+ if(!queue.length)$('next').append(el('p','Sem contactos pendentes com prazo.'));
+ $('team').replaceChildren(...roster.map(m=>el('p',m.display_name+' · '+(m.role==='coordinator'?'Coordenação':'Equipa')+' · '+people.filter(p=>p.assigned_to===m.user_id).length+' fichas')));
+ $('hours').value=current.hours;
+}
+function draft(name){return name+' — A entidade responsável é [nome legal e contacto]. Com o seu consentimento, utilizamos os dados fornecidos, incluindo informações religiosas, para o acolhimento e acompanhamento pela equipa autorizada. Os dados são conservados por [prazo de conservação]. Para retirar o consentimento ou solicitar acesso, retificação ou eliminação, contacte [e-mail da igreja].'}
+$('timing').onsubmit=e=>{e.preventDefault();run(async()=>{
+ if(current?.role!=='coordinator')return;
+ current.hours=check(await api.rpc('cn_set_first_contact',{p_org:current.organization_id,p_hours:Number($('hours').value)}));
+ renderList();drawHome();msg('Prazo de primeiro contacto guardado.')
+})};
+$('qrForm').oninput=()=>{dirty=true};
+function showIntake(){
+ const on=!!qr?.active;
+ $('qrState').textContent=on?'Cadastro público ativo.':'O cadastro público está desativado.';
+ $('newNote').textContent=on?'Abra a ficha para o visitante preencher e confirmar o consentimento.':'Ative a ficha de visitante nas configurações para receber cadastros.';
+ $('setupNew').hidden=on;$('openNew').hidden=!on;
+ if(!on)$('openNew').removeAttribute('href');
+}
+function clearData(){dirty=false;$('team').replaceChildren();$('next').replaceChildren();$('openNew').removeAttribute('href');$('openNew').hidden=true;$('identity').textContent='';$('orgName').textContent='';$('hours').value='';epoch++;detailEpoch++;current=null;selected=null;people=[];events=[];roster=[];qr=null;$('people').replaceChildren();$('stats').replaceChildren();$('detail').replaceChildren();$('qrResult').hidden=true;$('qrPanel').hidden=true;$('notice').value='';$('qrEnabled').checked=false;$('intakeLink').removeAttribute('href');$('qrCanvas').getContext('2d').clearRect(0,0,240,240)}
 async function startIntake(){
  $('home').hidden=true;
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intakeToken)){msg('Link inválido.');return}
  const info=check(await api.rpc('cn_intake_info',{p_token:intakeToken}));
  if(!info){msg('Este balcão não está disponível.');return}
+ for(const key of optional){const input=$('intakeForm').elements.namedItem(key);input.closest('label').hidden=info['show_'+key]===false;input.disabled=info['show_'+key]===false}
  $('church').textContent=info.church;notice=info.privacy_notice;$('privacy').textContent=notice;$('intake').hidden=false;
  $('intakeForm').onsubmit=e=>{e.preventDefault();run(async()=>{
   $('submitIntake').disabled=true;try{
    const f=new FormData(e.target);
-   const ok=check(await api.rpc('cn_intake_submit',{p_token:intakeToken,p_name:String(f.get('name')).trim(),p_phone:phone(f.get('phone')),p_address:String(f.get('address')).trim(),p_reason:f.get('reason'),p_baptism:nullableBool(f.get('baptism')),p_other_church:nullableBool(f.get('other_church')),p_consent:f.has('consent'),p_notice:notice}));
+   const ok=check(await api.rpc('cn_intake_submit',{p_token:intakeToken,p_name:String(f.get('name')).trim(),p_phone:phone(f.get('phone')),p_address:String(f.get('address')||'').trim(),p_reason:f.get('reason'),p_baptism:nullableBool(f.get('baptism')),p_other_church:nullableBool(f.get('other_church')),p_consent:f.has('consent'),p_notice:notice}));
    if(!ok)throw new Error('Ficha indisponível ou limite temporário atingido. Atualize a página e tente novamente.');
    e.target.reset();e.target.hidden=true;$('intakeDone').hidden=false;
   }finally{$('submitIntake').disabled=false}
@@ -52,14 +90,14 @@ async function authorize(){
  orgs=check(await api.from('cn_organizations').select('id,name').in('id',memberships.map(m=>m.organization_id)));
  $('org').replaceChildren(...orgs.map(o=>new Option(o.name,o.id)));
  if(!orgs.length){msg('Nenhuma igreja autorizada.');return}
- $('dashboard').hidden=false;await loadOrg();
+ $('orgChoice').hidden=orgs.length<2;page=0;await loadOrg();$('dashboard').hidden=false;
 }
 async function loadOrg(){
- const id=$('org').value;clearData();const ticket=epoch;
+ const id=$('org').value;clearData();$('dashboard').hidden=true;const ticket=epoch;
  const member=check(await api.from('cn_module_members').select('organization_id,role,display_name').eq('module_key','consolidacao').eq('organization_id',id).eq('user_id',user.id).eq('active',true).maybeSingle());
  if(ticket!==epoch)return;
  if(!member){clearData();throw new Error('Igreja não autorizada.');}
- current=member;$('identity').textContent=member.display_name+' · '+(member.role==='coordinator'?'Coordenação':'Equipa');
+ current=member;$('orgName').textContent=orgs.find(o=>o.id===id)?.name||'';$('identity').textContent=member.display_name+' · '+(member.role==='coordinator'?'Coordenação':'Equipa');
  // Recheck the entitlement on every refresh; row-level security also checks every data request.
  const flag=check(await api.from('cn_module_entitlements').select('enabled,first_contact_hours').eq('organization_id',id).eq('module_key','consolidacao').maybeSingle());
  if(ticket!==epoch)return;
@@ -68,11 +106,12 @@ async function loadOrg(){
  const response=await Promise.all([
  allRows(()=>api.from('cn_consolidation_people').select('*').eq('organization_id',id).order('created_at',{ascending:false}).order('id',{ascending:false})),
  allRows(()=>api.from('cn_consolidation_events').select('person_id,kind,channel,result,created_at').eq('organization_id',id).order('created_at',{ascending:false}).order('id',{ascending:false})),
- allRows(()=>api.from('cn_module_members').select('user_id,display_name,active').eq('organization_id',id).eq('module_key','consolidacao').eq('active',true).order('user_id'))
+ allRows(()=>api.from('cn_module_members').select('user_id,display_name,role,active').eq('organization_id',id).eq('module_key','consolidacao').eq('active',true).order('user_id'))
  ]);
  if(ticket!==epoch)return;
- [people,events,roster]=response;renderList();
- if(member.role==='coordinator'){const data=check(await api.from('cn_consolidation_intake').select('organization_id,token,privacy_notice,active').eq('organization_id',id).maybeSingle());if(ticket!==epoch)return;qr=data;$('qrPanel').hidden=false;$('notice').value=qr?.privacy_notice||'';$('qrEnabled').checked=!!qr?.active;await renderQR()}
+ [people,events,roster]=response;renderList();drawHome();showPage(page);
+ if(member.role==='coordinator'){const data=check(await api.from('cn_consolidation_intake').select('organization_id,token,privacy_notice,active,show_address,show_baptism,show_other_church').eq('organization_id',id).maybeSingle());if(ticket!==epoch)return;qr=data;optional.forEach((key,i)=>$('opt'+i).checked=qr?.['show_'+key]!==false);$('notice').value=qr?.privacy_notice||draft($('orgName').textContent);$('qrEnabled').checked=!!qr?.active;await renderQR()}
+ $('dashboard').hidden=false;
 }
 function first(p){return events.find(e=>e.person_id===p.id&&(e.kind==='attempt'||(e.kind==='declared_result'&&e.channel!=='management')))}
 function overdue(p){return p.contact_allowed&&!['integrated','no_contact'].includes(p.status)&&!first(p)&&Date.now()-new Date(p.created_at)>current.hours*3600000}
@@ -80,8 +119,8 @@ function renderList(){
  if(!current)return;
  $('stats').replaceChildren(...[['Pessoas',people.length],['Novas',people.filter(p=>p.status==='new').length],['Sem primeiro contacto',people.filter(overdue).length],['Integradas',people.filter(p=>p.status==='integrated').length]].map(([t,v])=>{const c=el('div',undefined,'card');c.append(el('strong',v),el('small',t));return c}));
  const q=$('search').value.toLocaleLowerCase('pt-PT'),f=$('filter').value;
- const list=people.filter(p=>p.name.toLocaleLowerCase('pt-PT').includes(q)&&(!f||p.status===f));
- $('people').replaceChildren(...list.map(p=>button(p.name+' · '+statuses[p.status]+(overdue(p)?' · Atrasado':''),()=>detail(p.id),'person'+(selected===p.id?' active':''))));
+ const list=people.filter(p=>(page!==3||(p.contact_allowed&&!['integrated','no_contact'].includes(p.status)))&&p.name.toLocaleLowerCase('pt-PT').includes(q)&&(!f||p.status===f));
+ $('people').replaceChildren(...list.map(p=>button(p.name+' · '+statuses[p.status]+(overdue(p)?' · Atrasado':''),async()=>{await detail(p.id);if(matchMedia('(max-width:650px)').matches)$('detail').scrollIntoView()},'person'+(selected===p.id?' active':''))));
  if(!list.length)$('people').append(el('p','Nenhum registo.'));
 }
 async function encodePortrait(file){
@@ -170,17 +209,19 @@ async function detail(id){
  }
 }
 async function refreshDetail(id){await loadOrg();if(people.some(p=>p.id===id))await detail(id)}
-async function renderQR(){
+async function renderQR(){showIntake();
  $('qrResult').hidden=!qr?.active;if(!qr?.active)return;
  const link=new URL('./operacional.html',location.href);link.hash='cadastro='+qr.token;
- $('intakeLink').href=link.href;
+ $('intakeLink').href=link.href;$('openNew').href=link.href;
  try{const QR=await import('https://esm.sh/qrcode@1.5.4');await QR.default.toCanvas($('qrCanvas'),link.href,{width:240,margin:4});$('printQr').disabled=false}catch(e){$('printQr').disabled=true;msg('Não foi possível desenhar o QR. O link continua disponível.')}
 }
 $('qrForm').onsubmit=e=>{e.preventDefault();run(async()=>{
  if(!current||current.role!=='coordinator')return;
  const payload={privacy_notice:$('notice').value.trim(),active:$('qrEnabled').checked};
- const data=qr?await api.from('cn_consolidation_intake').update(payload).eq('organization_id',current.organization_id).select('organization_id,token,privacy_notice,active').single():await api.from('cn_consolidation_intake').insert({...payload,organization_id:current.organization_id}).select('organization_id,token,privacy_notice,active').single();
- qr=check(data);await renderQR();msg('Configuração guardada.')
+ optional.forEach((key,i)=>payload['show_'+key]=$('opt'+i).checked);
+ if(payload.active&&/\[[^\]]+\]/.test(payload.privacy_notice))throw Error('Preencha os campos entre colchetes do aviso de privacidade antes de ativar.');
+ const data=qr?await api.from('cn_consolidation_intake').update(payload).eq('organization_id',current.organization_id).select('organization_id,token,privacy_notice,active,show_address,show_baptism,show_other_church').single():await api.from('cn_consolidation_intake').insert({...payload,organization_id:current.organization_id}).select('organization_id,token,privacy_notice,active,show_address,show_baptism,show_other_church').single();
+ qr=check(data);dirty=false;await renderQR();msg(qr.active?'Ficha guardada. Consulte o menu QR Code.':'Ficha guardada. O cadastro público está desativado.')
 })};
 $('copyLink').onclick=()=>run(async()=>{await navigator.clipboard.writeText($('intakeLink').href);msg('Link copiado.')});
 $('printQr').onclick=()=>window.print();
@@ -193,7 +234,7 @@ $('rotateQr').onclick=()=>run(async()=>{
 });
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{check(await api.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await authorize()})};
 $('logout').onclick=()=>run(async()=>{clearData();$('dashboard').hidden=true;check(await api.auth.signOut({scope:'local'}));await authorize()});
-$('refresh').onclick=()=>run(loadOrg);$('org').onchange=()=>run(loadOrg);
+$('refresh').onclick=()=>{if(!dirty||confirm('Descartar alterações não guardadas?'))run(loadOrg)};$('org').onchange=()=>{if(busy||(dirty&&!confirm('Descartar alterações não guardadas?'))){$('org').value=current?.organization_id||'';return}page=0;run(loadOrg)};
 $('search').oninput=renderList;$('filter').onchange=renderList;
 for(const [k,v] of Object.entries(statuses))$('filter').add(new Option(v,k));
-if(intakeToken)run(startIntake);else{run(authorize);window.addEventListener('pageshow',e=>{if(e.persisted)run(authorize)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&current&&!busy)run(loadOrg)})}
+if(intakeToken)run(startIntake);else{run(authorize);window.addEventListener('pageshow',e=>{if(e.persisted)run(authorize)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&current&&!busy&&!dirty&&[0,1].includes(page))run(loadOrg)})}
