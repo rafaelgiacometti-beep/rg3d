@@ -21,6 +21,7 @@ create table public.cn_module_members (
   module_key text not null,
   user_id uuid not null references auth.users(id) on delete cascade,
   role text not null check(role in ('coordinator','member')),
+  display_name text not null check(char_length(trim(display_name)) between 2 and 120),
   active boolean not null default true,
   primary key(organization_id,module_key,user_id),
   foreign key(organization_id,module_key) references public.cn_module_access on delete restrict
@@ -48,6 +49,7 @@ create table public.cn_welcome_events (
   organization_id uuid not null,
   person_id uuid not null,
   actor_id uuid not null default auth.uid() references auth.users(id) on delete restrict,
+  actor_name text not null,
   channel text not null check(channel in ('whatsapp','phone','in_person')),
   kind text not null check(kind in ('attempt','reported_outcome')),
   outcome text check(outcome in ('spoken','no_answer','waiting','scheduled','declined')),
@@ -90,7 +92,7 @@ create policy member_read on public.cn_module_members for select to authenticate
 create policy member_add on public.cn_module_members for insert to authenticated with check(cn_security.is_platform_admin());
 create policy member_change on public.cn_module_members for update to authenticated using(cn_security.is_platform_admin()) with check(cn_security.is_platform_admin());
 grant select on public.cn_module_members to authenticated;
-grant insert(organization_id,module_key,user_id,role,active),update(role,active) on public.cn_module_members to authenticated;
+grant insert(organization_id,module_key,user_id,role,display_name,active),update(role,display_name,active) on public.cn_module_members to authenticated;
 
 create policy people_read on public.cn_welcome_people for select to authenticated using(
  cn_security.module_role(organization_id,'consolidacao')='coordinator' or
@@ -106,6 +108,20 @@ create policy people_change on public.cn_welcome_people for update to authentica
 grant select on public.cn_welcome_people to authenticated;
 grant insert(organization_id,full_name,phone,address,baptism,other_church,reason,consent_version) on public.cn_welcome_people to authenticated;
 grant update(assigned_to,status,next_contact_at,consent_withdrawn_at) on public.cn_welcome_people to authenticated;
+
+-- Author identity and timestamp are written by the database, never supplied by a browser.
+create function cn_security.welcome_event_stamp() returns trigger language plpgsql set search_path='' as $
+begin
+  new.actor_id=auth.uid();
+  new.created_at=now();
+  select m.display_name into new.actor_name from public.cn_module_members m
+   where m.organization_id=new.organization_id and m.module_key='consolidacao' and m.user_id=auth.uid() and m.active;
+  if new.actor_name is null then raise exception 'Access denied'; end if;
+  return new;
+end
+$;
+create trigger welcome_event_stamp before insert on public.cn_welcome_events for each row execute function cn_security.welcome_event_stamp();
+revoke all on function cn_security.welcome_event_stamp() from public,anon,authenticated;
 
 create policy event_read on public.cn_welcome_events for select to authenticated using(
  exists(select 1 from public.cn_welcome_people p where p.organization_id=cn_welcome_events.organization_id and p.id=cn_welcome_events.person_id)
