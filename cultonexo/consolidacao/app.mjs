@@ -19,6 +19,11 @@ function phone(v){const n=String(v).replace(/[\s()-]/g,'');if(!/^\+[1-9]\d{7,14}
 function nullableBool(v){return v===''?null:v==='true'}
 function error(e){msg('Não foi possível concluir a operação. '+(e.message||'Tente novamente.'))}
 async function run(fn){if(busy)return;busy=true;try{msg('');await fn()}catch(e){error(e)}finally{busy=false}}
+async function allRows(build){
+ const out=[];for(let start=0;;start+=500){
+  const page=check(await build().range(start,start+499));out.push(...page);if(page.length<500)return out;
+ }
+}
 function clearData(){epoch++;detailEpoch++;current=null;selected=null;people=[];events=[];roster=[];qr=null;$('people').replaceChildren();$('stats').replaceChildren();$('detail').replaceChildren();$('qrResult').hidden=true;$('qrPanel').hidden=true;$('notice').value='';$('qrEnabled').checked=false;$('intakeLink').removeAttribute('href');$('qrCanvas').getContext('2d').clearRect(0,0,240,240)}
 async function startIntake(){
  $('home').hidden=true;
@@ -51,8 +56,9 @@ async function authorize(){
 }
 async function loadOrg(){
  const id=$('org').value;clearData();const ticket=epoch;
- const member=memberships.find(m=>m.organization_id===id);
- if(!member)throw new Error('Igreja não autorizada.');
+ const member=check(await api.from('cn_module_members').select('organization_id,role,display_name').eq('module_key','consolidacao').eq('organization_id',id).eq('user_id',user.id).eq('active',true).maybeSingle());
+ if(ticket!==epoch)return;
+ if(!member){clearData();throw new Error('Igreja não autorizada.');}
  current=member;$('identity').textContent=member.display_name+' · '+(member.role==='coordinator'?'Coordenação':'Equipa');
  // Recheck the entitlement on every refresh; row-level security also checks every data request.
  const flag=check(await api.from('cn_module_entitlements').select('enabled,first_contact_hours').eq('organization_id',id).eq('module_key','consolidacao').maybeSingle());
@@ -60,12 +66,12 @@ async function loadOrg(){
  if(!flag?.enabled){clearData();throw new Error('Módulo desativado.')}
  current.hours=flag.first_contact_hours;
  const response=await Promise.all([
- api.from('cn_consolidation_people').select('*').eq('organization_id',id).order('created_at',{ascending:false}),
- api.from('cn_consolidation_events').select('person_id,kind,channel,result,created_at').eq('organization_id',id).order('created_at',{ascending:false}),
- api.from('cn_module_members').select('user_id,display_name,active').eq('organization_id',id).eq('module_key','consolidacao').eq('active',true)
+ allRows(()=>api.from('cn_consolidation_people').select('*').eq('organization_id',id).order('created_at',{ascending:false}).order('id',{ascending:false})),
+ allRows(()=>api.from('cn_consolidation_events').select('person_id,kind,channel,result,created_at').eq('organization_id',id).order('created_at',{ascending:false}).order('id',{ascending:false})),
+ allRows(()=>api.from('cn_module_members').select('user_id,display_name,active').eq('organization_id',id).eq('module_key','consolidacao').eq('active',true).order('user_id'))
  ]);
  if(ticket!==epoch)return;
- [people,events,roster]=response.map(check);renderList();
+ [people,events,roster]=response;renderList();
  if(member.role==='coordinator'){const data=check(await api.from('cn_consolidation_intake').select('organization_id,token,privacy_notice,active').eq('organization_id',id).maybeSingle());if(ticket!==epoch)return;qr=data;$('qrPanel').hidden=false;$('notice').value=qr?.privacy_notice||'';$('qrEnabled').checked=!!qr?.active;await renderQR()}
 }
 function first(p){return events.find(e=>e.person_id===p.id&&(e.kind==='attempt'||(e.kind==='declared_result'&&e.channel!=='management')))}
@@ -105,7 +111,8 @@ async function renderPortrait(p,d,ticket){
   const details=el('details');details.append(el('summary',photo?'Alterar fotografia opcional':'Adicionar fotografia opcional'),field('Fotografia',upload),field('A pessoa deu autorização explícita e separada para guardar esta fotografia',consent),button('Guardar fotografia',async()=>{
    if(!consent.checked)throw new Error('É necessário registar a autorização explícita da pessoa.');
    const jpeg=await encodePortrait(upload.files[0]);
-   check(await api.from('cn_consolidation_portraits').upsert({organization_id:p.organization_id,person_id:p.id,jpeg_base64:jpeg},{onConflict:'organization_id,person_id'}));
+   const response=photo?await api.from('cn_consolidation_portraits').update({jpeg_base64:jpeg}).eq('organization_id',p.organization_id).eq('person_id',p.id).select('person_id').single():await api.from('cn_consolidation_portraits').insert({organization_id:p.organization_id,person_id:p.id,jpeg_base64:jpeg}).select('person_id').single();
+   check(response);
    await refreshDetail(p.id);msg('Fotografia guardada.');
   }));
   if(photo)details.append(button('Remover fotografia',async()=>{if(!confirm('Remover a fotografia deste registo?'))return;check(await api.from('cn_consolidation_portraits').delete().eq('organization_id',p.organization_id).eq('person_id',p.id));await refreshDetail(p.id);msg('Fotografia removida.')}));
@@ -117,10 +124,10 @@ async function renderPortrait(p,d,ticket){
 async function detail(id){
  const p=people.find(x=>x.id===id);if(!p||!current)return;selected=id;renderList();
  const token=++detailEpoch,d=$('detail');d.replaceChildren(el('p','A carregar…'));
- const history=check(await api.from('cn_consolidation_events').select('actor_name,channel,kind,result,note,created_at').eq('organization_id',p.organization_id).eq('person_id',id).order('created_at',{ascending:false}));
+ const history=await allRows(()=>api.from('cn_consolidation_events').select('actor_name,channel,kind,result,note,created_at').eq('organization_id',p.organization_id).eq('person_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}));
  if(token!==detailEpoch)return;
  d.replaceChildren(el('h2',p.name),el('p',reasons[p.reason]+' · '+fmt(p.created_at)),el('p','Contacto: '+p.phone),el('p','Morada: '+(p.address||'—')),el('p','Batismo: '+(p.baptism===null?'Não indicado':p.baptism?'Sim':'Não')+' · Outra igreja: '+(p.other_church===null?'Não indicada':p.other_church?'Sim':'Não')),el('p','Estado: '+statuses[p.status]),el('p','Última tentativa: '+(history.find(h=>h.kind==='attempt')?fmt(history.find(h=>h.kind==='attempt').created_at)+' · '+channels[history.find(h=>h.kind==='attempt').channel]:'Sem registo')),el('p','Último contacto declarado: '+(history.find(h=>h.kind==='declared_result'&&h.result==='spoke')?fmt(history.find(h=>h.kind==='declared_result'&&h.result==='spoke').created_at):'Sem confirmação')));
- await renderPortrait(p,d,token);
+ try{await renderPortrait(p,d,token)}catch(e){if(token===detailEpoch)d.append(el('p','Fotografia indisponível.'))}
  if(token!==detailEpoch)return;
  if(current.role==='coordinator'){
   const assignee=select(Object.fromEntries([['','Sem responsável'],...roster.map(m=>[m.user_id,m.display_name])]),p.assigned_to||'');
