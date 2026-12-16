@@ -78,12 +78,50 @@ function renderList(){
  $('people').replaceChildren(...list.map(p=>button(p.name+' · '+statuses[p.status]+(overdue(p)?' · Atrasado':''),()=>detail(p.id),'person'+(selected===p.id?' active':''))));
  if(!list.length)$('people').append(el('p','Nenhum registo.'));
 }
+async function encodePortrait(file){
+ if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw new Error('Selecione uma fotografia JPG, PNG ou WEBP até 8 MB.');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  if(!img.naturalWidth||!img.naturalHeight)throw new Error('Fotografia inválida.');
+  const canvas=document.createElement('canvas'),ratio=Math.min(1,360/Math.max(img.naturalWidth,img.naturalHeight));
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  for(const quality of [.82,.68,.5,.35]){
+   const encoded=canvas.toDataURL('image/jpeg',quality).split(',')[1];
+   if(encoded&&encoded.length<=160000)return encoded;
+  }
+  throw new Error('Não foi possível reduzir a fotografia.');
+ }finally{URL.revokeObjectURL(url)}
+}
+async function renderPortrait(p,d,ticket){
+ const row=el('div',undefined,'portrait');
+ const photo=check(await api.from('cn_consolidation_portraits').select('jpeg_base64,consent_at').eq('organization_id',p.organization_id).eq('person_id',p.id).maybeSingle());
+ if(ticket!==detailEpoch)return;
+ if(photo){const img=el('img');img.src='data:image/jpeg;base64,'+photo.jpeg_base64;img.alt='Fotografia autorizada';img.width=110;img.height=110;img.style.objectFit='cover';img.style.borderRadius='12px';row.append(img)}
+ if(current.role==='coordinator'&&p.contact_allowed){
+  const upload=el('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';
+  const consent=el('input');consent.type='checkbox';
+  const details=el('details');details.append(el('summary',photo?'Alterar fotografia opcional':'Adicionar fotografia opcional'),field('Fotografia',upload),field('A pessoa deu autorização explícita e separada para guardar esta fotografia',consent),button('Guardar fotografia',async()=>{
+   if(!consent.checked)throw new Error('É necessário registar a autorização explícita da pessoa.');
+   const jpeg=await encodePortrait(upload.files[0]);
+   check(await api.from('cn_consolidation_portraits').upsert({organization_id:p.organization_id,person_id:p.id,jpeg_base64:jpeg},{onConflict:'organization_id,person_id'}));
+   await refreshDetail(p.id);msg('Fotografia guardada.');
+  }));
+  if(photo)details.append(button('Remover fotografia',async()=>{if(!confirm('Remover a fotografia deste registo?'))return;check(await api.from('cn_consolidation_portraits').delete().eq('organization_id',p.organization_id).eq('person_id',p.id));await refreshDetail(p.id);msg('Fotografia removida.')}));
+  row.append(details)
+ }
+ if(row.childNodes.length)d.prepend(row)
+}
+
 async function detail(id){
  const p=people.find(x=>x.id===id);if(!p||!current)return;selected=id;renderList();
  const token=++detailEpoch,d=$('detail');d.replaceChildren(el('p','A carregar…'));
  const history=check(await api.from('cn_consolidation_events').select('actor_name,channel,kind,result,note,created_at').eq('organization_id',p.organization_id).eq('person_id',id).order('created_at',{ascending:false}));
  if(token!==detailEpoch)return;
  d.replaceChildren(el('h2',p.name),el('p',reasons[p.reason]+' · '+fmt(p.created_at)),el('p','Contacto: '+p.phone),el('p','Morada: '+(p.address||'—')),el('p','Batismo: '+(p.baptism===null?'Não indicado':p.baptism?'Sim':'Não')+' · Outra igreja: '+(p.other_church===null?'Não indicada':p.other_church?'Sim':'Não')),el('p','Estado: '+statuses[p.status]),el('p','Última tentativa: '+(history.find(h=>h.kind==='attempt')?fmt(history.find(h=>h.kind==='attempt').created_at)+' · '+channels[history.find(h=>h.kind==='attempt').channel]:'Sem registo')),el('p','Último contacto declarado: '+(history.find(h=>h.kind==='declared_result'&&h.result==='spoke')?fmt(history.find(h=>h.kind==='declared_result'&&h.result==='spoke').created_at):'Sem confirmação')));
+ await renderPortrait(p,d,token);
+ if(token!==detailEpoch)return;
  if(current.role==='coordinator'){
   const assignee=select(Object.fromEntries([['','Sem responsável'],...roster.map(m=>[m.user_id,m.display_name])]),p.assigned_to||'');
   const status=select(statuses,p.status),next=el('input');next.type='datetime-local';if(p.next_contact_at){const n=new Date(p.next_contact_at);n.setMinutes(n.getMinutes()-n.getTimezoneOffset());next.value=n.toISOString().slice(0,16)}
@@ -107,12 +145,22 @@ async function detail(id){
  const ch=select({whatsapp:'WhatsApp',phone:'Ligação',in_person:'Presencial'},'whatsapp'),res=select(results,'spoke'),note=el('textarea');note.maxLength=1000;note.placeholder='Apenas informação necessária ao acompanhamento.';
  const save=button('Guardar resultado',async()=>{
   check(await api.from('cn_consolidation_events').insert({organization_id:p.organization_id,person_id:p.id,channel:ch.value,kind:'declared_result',result:res.value,note:note.value.trim()||null}));
-  if(res.value==='declined')msg('Pedido de não contacto registado. A coordenação deve bloquear novos contactos.');
+  if(res.value==='declined')msg('Pedido de não contacto registado. Novos contactos foram bloqueados.');
   await refreshDetail(p.id)
  },'primary');save.disabled=!p.contact_allowed||p.status==='no_contact';
  d.append(field('Canal',ch),field('Resultado',res),field('Observação',note),save,el('h2','Histórico'));
  for(const h of history){const box=el('div',undefined,'event');box.append(el('strong',channels[h.channel]+' · '+(h.kind==='attempt'?'Tentativa de contacto':results[h.result]||'Resultado')),el('p',h.actor_name+' · '+fmt(h.created_at)));if(h.note)box.append(el('p',h.note));d.append(box)}
  if(!history.length)d.append(el('p','Nenhuma interação registada.'));
+ if(current.role==='coordinator'){
+  const erase=el('details');erase.append(el('summary','Privacidade e eliminação de dados'),el('p','Utilize apenas após verificar um pedido válido de eliminação ou uma obrigação de retenção. Esta operação elimina a ficha, fotografia e histórico da base ativa e não pode ser desfeita.'));
+  erase.append(button('Eliminar definitivamente a ficha',async()=>{
+   if(prompt('Para confirmar a eliminação definitiva, escreva ELIMINAR.')!=='ELIMINAR')return;
+   const ok=check(await api.rpc('cn_erase_consolidation_person',{p_org:p.organization_id,p_person:p.id}));
+   if(!ok)throw new Error('Ficha indisponível.');
+   await loadOrg();msg('Ficha eliminada da base ativa.');
+  }));
+  d.append(erase)
+ }
 }
 async function refreshDetail(id){await loadOrg();if(people.some(p=>p.id===id))await detail(id)}
 async function renderQR(){
@@ -129,6 +177,13 @@ $('qrForm').onsubmit=e=>{e.preventDefault();run(async()=>{
 })};
 $('copyLink').onclick=()=>run(async()=>{await navigator.clipboard.writeText($('intakeLink').href);msg('Link copiado.')});
 $('printQr').onclick=()=>window.print();
+$('rotateQr').onclick=()=>run(async()=>{
+ if(!current||current.role!=='coordinator'||!qr)return;
+ if(!confirm('O QR Code anterior deixará de funcionar imediatamente. Gerar novo link?'))return;
+ const token=check(await api.rpc('cn_rotate_intake',{p_org:current.organization_id}));
+ if(!token)throw new Error('Não foi possível renovar o link.');
+ qr.token=token;await renderQR();msg('Novo QR Code gerado. Substitua as impressões antigas.');
+});
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{check(await api.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await authorize()})};
 $('logout').onclick=()=>run(async()=>{clearData();$('dashboard').hidden=true;check(await api.auth.signOut({scope:'local'}));await authorize()});
 $('refresh').onclick=()=>run(loadOrg);$('org').onchange=()=>run(loadOrg);
