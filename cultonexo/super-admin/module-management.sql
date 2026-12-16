@@ -60,11 +60,11 @@ end $$;
 revoke all on function cn_admin_private.audit_entitlement() from public, anon, authenticated;
 create trigger cn_audit_entitlement_change after insert or update of enabled on public.cn_module_entitlements
  for each row execute function cn_admin_private.audit_entitlement();
-create function cn_admin_private.stamp_entitlement() returns trigger language plpgsql security invoker set search_path='' as $
+create function cn_admin_private.stamp_entitlement() returns trigger language plpgsql security invoker set search_path='' as $tag$
 begin
  if new.enabled is distinct from old.enabled then new.updated_at=now(); end if;
  return new;
-end $;
+end $tag$;
 revoke all on function cn_admin_private.stamp_entitlement() from public, anon, authenticated;
 create trigger cn_stamp_entitlement before update of enabled on public.cn_module_entitlements
  for each row execute function cn_admin_private.stamp_entitlement();
