@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 let orgs=[],catalog=[],busy=false,epoch=0;
 const msg=s=>{$('message').textContent=s};
 function check(result){if(result.error)throw result.error;return result.data}
-function hidePanel(){epoch++;$('panel').hidden=true;$('history').hidden=true;$('modules').replaceChildren();$('audit').replaceChildren();$('org').replaceChildren();$('orgName').textContent='';$('count').textContent='';orgs=[];catalog=[]}
+function hidePanel(){epoch++;$('panel').hidden=true;$('history').hidden=true;$('teamPanel').hidden=true;$('memberList').replaceChildren();$('modules').replaceChildren();$('audit').replaceChildren();$('org').replaceChildren();$('orgName').textContent='';$('count').textContent='';orgs=[];catalog=[]}
 async function authz(){
  hidePanel();
  const {data:{user},error}=await api.auth.getUser();
@@ -24,12 +24,14 @@ async function load(){
  $('modules').replaceChildren();$('audit').replaceChildren();
  $('orgName').textContent=orgs.find(o=>o.id===id)?.name||'';
  $('count').textContent='A carregar…';
- const [ent,logs]=await Promise.all([
+ const [ent,logs,members]=await Promise.all([
  api.from('cn_module_entitlements').select('module_key,enabled').eq('organization_id',id),
- api.from('cn_module_audit').select('module_key,previous_enabled,enabled,actor_id,changed_at').eq('organization_id',id).order('changed_at',{ascending:false}).order('id',{ascending:false}).limit(30)
+ api.from('cn_module_audit').select('module_key,previous_enabled,enabled,actor_id,changed_at').eq('organization_id',id).order('changed_at',{ascending:false}).order('id',{ascending:false}).limit(30),
+ api.from('cn_module_members').select('display_name,role,active').eq('organization_id',id).eq('module_key','consolidacao').order('display_name')
  ]);
- const rows=check(ent), events=check(logs);if(token!==epoch)return;
+ const rows=check(ent), events=check(logs), team=check(members);if(token!==epoch)return;
  const flags=new Map(rows.map(r=>[r.module_key,r.enabled]));
+ $('teamPanel').hidden=!flags.has('consolidacao');$('memberList').replaceChildren(...team.map(m=>{const li=document.createElement('li');li.textContent=m.display_name+' · '+(m.role==='coordinator'?'Coordenação':'Equipa')+' · '+(m.active?'Autorizado':'Revogado');return li}));
  $('count').textContent=catalog.filter(m=>flags.get(m.module_key)).length+' de '+catalog.length+' módulos autorizados';
  for(const m of catalog){
  const label=document.createElement('label'), desc=document.createElement('div'), title=document.createElement('strong'), detail=document.createElement('small'), toggle=document.createElement('input');
@@ -57,3 +59,5 @@ $('org').addEventListener('change',()=>load().catch(e=>{hidePanel();msg(e.messag
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('submit').disabled=true;try{check(await api.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';msg('');await authz()}catch(err){msg('Não foi possível entrar: '+err.message)}finally{$('submit').disabled=false}});
 $('logout').addEventListener('click',async()=>{hidePanel();try{check(await api.auth.signOut({scope:'local'}));msg('');await authz()}catch(e){msg(e.message)}});
 authz().catch(e=>{hidePanel();msg('Não foi possível carregar: '+e.message)});
+
+$('memberForm').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;$('memberSave').disabled=true;$('org').disabled=true;$('logout').disabled=true;try{const ok=check(await api.rpc('cn_manage_consolidation_member',{p_org:$('org').value,p_email:$('memberEmail').value.trim(),p_name:$('memberName').value.trim(),p_role:$('memberRole').value,p_active:$('memberActive').value==='true'}));if(!ok)throw new Error('Conta não encontrada ou ainda não confirmada; crie e confirme o utilizador antes de autorizar.');e.target.reset();await load();msg('Autorização guardada.')}catch(err){msg('Não foi possível guardar: '+err.message)}finally{busy=false;$('memberSave').disabled=false;$('org').disabled=false;$('logout').disabled=false}});
