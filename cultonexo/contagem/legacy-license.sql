@@ -1,0 +1,9 @@
+begin;
+alter table public.cn_module_catalog add column if not exists legacy_organization_id uuid references public.cn_organizations(id) on delete restrict;
+do $$begin if (select count(*) from public.cn_organizations where name='Lagoinha Pombal')<>1 then raise exception 'Legacy organization not unique';end if;end$$;
+update public.cn_module_catalog set legacy_organization_id=(select id from public.cn_organizations where name='Lagoinha Pombal') where module_key='contagem';
+-- Existing single-church service stays running during migration. No other tenant may be licensed.
+insert into public.cn_module_entitlements(organization_id,module_key,enabled) select legacy_organization_id,'contagem',true from public.cn_module_catalog where module_key='contagem' on conflict(organization_id,module_key) do nothing;
+create policy cn_legacy_license_scope_insert on public.cn_module_entitlements as restrictive for insert to authenticated with check(exists(select 1 from public.cn_module_catalog c where c.module_key=cn_module_entitlements.module_key and (c.legacy_organization_id is null or c.legacy_organization_id=cn_module_entitlements.organization_id)));
+create policy cn_legacy_license_scope_update on public.cn_module_entitlements as restrictive for update to authenticated using(exists(select 1 from public.cn_module_catalog c where c.module_key=cn_module_entitlements.module_key and (c.legacy_organization_id is null or c.legacy_organization_id=cn_module_entitlements.organization_id))) with check(exists(select 1 from public.cn_module_catalog c where c.module_key=cn_module_entitlements.module_key and (c.legacy_organization_id is null or c.legacy_organization_id=cn_module_entitlements.organization_id)));
+commit;
