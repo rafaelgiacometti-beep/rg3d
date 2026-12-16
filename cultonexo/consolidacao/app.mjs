@@ -1,7 +1,7 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.95.0';
 import {CONFIG} from '../cafe/config.js';
 const $=id=>document.getElementById(id);
-const api=createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{storageKey:'cn-consolidation-auth',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const api=createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const intakeToken=new URLSearchParams(location.hash.slice(1)).get('cadastro');
 const statuses={new:'Novo',waiting:'Aguardando resposta',following:'Em acompanhamento',meeting:'Encontro agendado',integrated:'Integrado',no_contact:'Não deseja contacto'};
 const reasons={first_visit:'Primeira visita',accepted_jesus:'Aceitou Jesus',reconciliation:'Reconciliação',wants_church:'Deseja congregar',wants_followup:'Deseja acompanhamento'};

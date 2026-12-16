@@ -1,7 +1,7 @@
 {
   "name": "CultoNexo · Gestão inteligente para igrejas",
   "short_name": "CultoNexo",
-  "description": "Painel piloto com acesso a Contagem de Cultos e Gestão de Café.",
+  "description": "Gestão de igrejas e acesso da equipa.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

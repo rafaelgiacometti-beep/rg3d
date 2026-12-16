@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1f44">
-<meta name="description" content="CultoNexo — gestão inteligente para igrejas. Plataforma modular com contagem de cultos e gestão de café.">
-<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="CultoNexo — gestão inteligente para igrejas. Organize o acolhimento, a contagem de cultos, o café e as finanças da sua igreja.">
+
 <title>CultoNexo · Gestão inteligente para igrejas</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
@@ -28,45 +28,25 @@ dialog{max-width:460px;width:calc(100% - 32px);max-height:90dvh;overflow-y:auto;
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .status.demo{background:#e5f4ff;color:#176aa5}.finance-action{background:#1267aa}.finance-action:hover{background:#0b4d82}
 .finance-actions{display:grid;gap:8px}.finance-secure-action{background:#0d8c85}.finance-secure-action:hover{background:#086f6a}
-</style>
-</head>
-<body>
-<a class="skip" href="#main">Ir para o conteúdo</a>
-<div class="shell">
-<aside class="sidebar">
- <a href="#inicio" class="brand"><img src="./icons/icon.svg" alt=""><span class="brand-title">Culto<b>Nexo</b><small>by RG Group</small></span></a>
- <div class="side-label">PLATAFORMA</div>
- <nav class="side-nav" aria-label="Navegação"><a href="#inicio" class="active"><span class="sym">⌂</span>Visão geral</a><a href="#modulos"><span class="sym">▦</span>Módulos</a><a href="#sobre"><span class="sym">ⓘ</span>Sobre a versão</a><a href="./super-admin/"><span class="sym">⚙</span>Super Admin</a></nav>
- <div class="side-bottom"><div class="tenant"><span class="tenant-badge">LP</span><span><strong>Lagoinha Pombal</strong><small>Igreja-piloto</small></span></div><div class="credits">CultoNexo · <b>by RG Group</b><br>Pré-visualização 1.0</div></div>
-</aside>
-<div class="main">
- <header class="topbar"><div class="mobile-logo"><img src="./icons/icon.svg" alt=""><strong>Culto<span>Nexo</span></strong></div><span class="bread">Painel geral / Visão geral</span><div class="top-right"><a class="pilot" href="./consolidacao/operacional.html">Acesso da equipa</a><a class="pilot" href="./super-admin/">SUPER ADMIN</a><button type="button" class="icon-btn" id="shareBtn" aria-label="Partilhar painel" title="Partilhar painel">↗</button></div></header>
- <main id="main">
- <section id="inicio" class="hero">
-  <div class="hero-copy"><span class="overline">UMA PLATAFORMA. VÁRIAS SOLUÇÕES.</span><h1>A sua igreja conectada.<br><em>A sua gestão simplificada.</em></h1><p>Organize ministérios, cultos e operações num único ponto de partida. Ative apenas os módulos de que precisa.</p><div class="hero-actions"><a class="btn btn-white" href="#modulos">Explorar os módulos <span>↗</span></a><button type="button" class="btn btn-border" id="installBtn">Instalar aplicação <span>↓</span></button></div></div>
-  <div class="hero-visual" aria-hidden="true"><div class="halo"></div><div class="orb"></div><div class="orb inner"></div><img src="./icons/icon.svg" alt=""><div class="float one">01<small>Contagem</small></div><div class="float two">02<small>Café</small></div></div>
- </section>
- <div class="content">
-  <section class="intro"><div><span class="kicker">BOAS-VINDAS À IGREJA-PILOTO</span><h2>As soluções da sua igreja, num só lugar.</h2><p>Selecione um módulo para continuar a trabalhar no sistema correspondente.</p></div><span class="date" id="today">CultoNexo 1.0</span></section>
-  <div class="quick-stats"><div class="stat"><span class="stat-icon blue">▦</span><span><strong>5 módulos</strong><small>Estrutura planeada</small></span></div><div class="stat"><span class="stat-icon green">✓</span><span><strong>2 disponíveis</strong><small>Na fase piloto</small></span></div><div class="stat"><span class="stat-icon violet">◎</span><span><strong>1 igreja-piloto</strong><small>Lagoinha Pombal</small></span></div></div>
-  <section id="modulos">
-   <div class="heading"><div><span class="kicker">FERRAMENTAS CULTONEXO</span><h2>Escolha o que precisa fazer</h2></div><span class="count">2 de 5 módulos disponíveis</span></div>
-   <div class="grid">
-    <article class="module"><div class="module-head"><div class="mod-icon blue">♙</div><span class="status on">● DISPONÍVEL</span></div><span class="index">MÓDULO 01</span><h3>Contagem de Cultos</h3><p>Registe presenças, crianças, visitantes e voluntários. Acompanhe a evolução da comunidade.</p><div class="chips"><span>Registos</span><span>Gráficos</span><span>Relatórios</span></div><a class="action" href="https://rafaelgiacometti-beep.github.io/rg3d/lagoinha-contagem/" target="_blank" rel="noopener noreferrer">Abrir contagem <span>↗</span></a></article>
-    <article class="module"><div class="module-head"><div class="mod-icon coffee">☕</div><span class="status on">● DISPONÍVEL</span></div><span class="index">MÓDULO 02</span><h3>Gestão de Café</h3><p>Organize produtos, encomendas e caixa. Aceda ao atendimento, à cozinha e à administração.</p><div class="chips"><span>Pedidos</span><span>Caixa</span><span>Stock</span></div><button type="button" class="action cafe-action" id="cafeBtn">Escolher área do Café <span>↗</span></button></article>
-    <article class="module"><div class="module-head"><div class="mod-icon blue">▣</div><span class="status demo">DEMONSTRAÇÃO</span></div><span class="index">MÓDULO 03 · PROTÓTIPO</span><h3>Financeiro e Dízimos</h3><p>Teste lançamentos de entradas e despesas, transferências Caixa/Banco, conferência de saldos e relatórios <strong>com dados fictícios</strong>.</p><div class="chips"><span>Caixa e Banco</span><span>Conferência</span><span>CSV</span></div><div class="finance-actions"><a class="action finance-action" href="./financeiro/" target="_blank" rel="noopener noreferrer">Ver demonstração <span>↗</span></a><a class="action finance-secure-action" href="./financeiro/acesso/" target="_blank" rel="noopener noreferrer">Acesso restrito (piloto) <span>🔒</span></a></div></article>
-    <article class="module future"><div class="module-head"><div class="mod-icon grey">▦</div><span class="status off">EM PREPARAÇÃO</span></div><span class="index">MÓDULO 04</span><h3>Escalas e Equipas</h3><p>Planeamento de equipas, horários, confirmação de disponibilidade e substituições.</p><div class="chips"><span>Ministérios</span><span>Voluntários</span><span>Agenda</span></div><div class="action disabled">Disponível numa próxima versão <span>◷</span></div></article>
-   <article class="module" id="consolidationModule" hidden><div class="module-head"><div class="mod-icon blue">♡</div><span class="status demo">ACESSO AUTORIZADO</span></div><span class="index">MÓDULO 05</span><h3>Consolidação e Acolhimento</h3><p>Ficha de visitantes, acompanhamento, tentativas de contacto e integração na igreja.</p><div class="chips"><span>Acolhimento</span><span>WhatsApp</span><span>Histórico</span></div><a class="action" href="./consolidacao/operacional.html">Aceder à consolidação <span>↗</span></a></article>
-   </div>
-  </section>
-  <section class="bottom-grid" id="sobre"><div class="roadmap"><span class="kicker">EVOLUÇÃO DO PRODUTO · V1.0</span><h3>Estamos a construir o futuro da gestão da sua igreja.</h3><div class="bar" role="progressbar" aria-valuenow="2" aria-valuemin="0" aria-valuemax="5" aria-label="Dois módulos de cinco"><span></span></div><div class="roadmap-meta"><span>2 módulos acessíveis</span><span>5 previstos</span></div><p>Contagem e Café estão acessíveis. O Financeiro já tem uma demonstração isolada com valores fictícios; Escalas e Consolidação seguem em preparação.</p></div><div class="notice"><div class="notice-mark">ⓘ</div><div><h3>Sobre esta versão piloto</h3><p>Este painel reúne atalhos para dois sistemas existentes e uma demonstração sem dados reais do Financeiro. <strong>Ainda não há sessão única, relatórios unificados ou faturação de assinaturas.</strong> Cada módulo mantém o próprio acesso e as próprias regras de segurança.</p><p>Os dados existentes da Lagoinha Pombal não são transferidos por este painel.</p></div></div></section>
-  <footer class="footer"><span>© <span id="year">2026</span> CultoNexo · by RG Group</span><span>Desenvolvido para igrejas que querem crescer com organização.</span></footer>
- </div>
- </main>
-</div>
-</div>
-<dialog id="cafeDialog" aria-labelledby="cafeTitle">
- <div class="dialog-head"><span class="dialog-logo">☕</span><button type="button" class="close" data-close="cafeDialog" aria-label="Fechar">×</button></div><h2 id="cafeTitle">Escolha a área do Café</h2><p>O Café e o Marmitex estão integrados no CultoNexo para a Lagoinha Pombal. Utilize as credenciais atuais da equipa nas áreas protegidas.</p>
+
+[hidden]{display:none!important}.sitehead,.sitefoot{background:white;display:flex;align-items:center;justify-content:space-between;padding:15px max(5%,(100vw - 1180px)/2);gap:12px}.sitehead .brand{padding:0}.sitehead .brand-title{color:#102a51}.sitehead .brand img{width:42px;height:42px}.sitehead .btn,.primary{background:#0b2852;color:white;min-width:0;flex:none;font-size:15px}.sitefoot{font-size:13px;color:#425873;flex-wrap:wrap}.sitefoot a{color:#075cae}.hero{padding:clamp(54px,7vw,110px) max(5%,(100vw - 1180px)/2)}.hero h1{font-size:clamp(36px,4.7vw,68px)}.hero-copy{max-width:730px}.hero p{font-size:17px;max-width:550px}.hero-actions .btn{font-size:15px}.pane{width:min(90%,1180px);margin:0 auto;padding:52px 0 64px}.pane h2,.pane h1{font-size:clamp(26px,3vw,40px);line-height:1.15;letter-spacing:-.04em;margin:10px 0 30px}.pane .module{min-height:0}.pane .module h3{margin:0 0 10px}.pane .module p{margin:0;font-size:16px;line-height:1.6}.pane .action{margin-top:22px}.pane .grid{align-items:stretch}.pane .module .action{width:100%}.pane .module p{flex:1}.contact{background:#0b2346;color:white;padding:36px;border-radius:20px;margin-top:30px}.contact h2{color:white;margin-top:0}.contact a{color:#0a2141;min-width:0}.sitehead .brand-title b{color:#008e88}#signin{max-width:min(420px,94vw);padding:26px}#signin label{display:grid;gap:7px;margin:16px 0;font-weight:600}#signin input,#church{padding:13px;border:1px solid #adbed1;border-radius:10px;width:100%;font:inherit;min-width:0}#signin .primary{width:100%}#error,#status{color:#a12727;margin-top:10px}#identity{overflow-wrap:anywhere;color:#42617f}#church{margin:16px 0;max-width:420px}.sitehead button:disabled{opacity:.65}.sitehead button{cursor:pointer}#workspace{min-height:70vh}#signin::backdrop{background:#001534aa}#signin input:focus{outline:2px solid #0da69f}#signin label{font-size:14px}
+@media(max-width:680px){.hero-actions{display:grid}.hero-visual{display:none}.pane{padding:34px 0}.contact{padding:24px}.sitehead .brand-title{font-size:22px}.sitehead .brand{display:flex}.sitehead .btn{padding:10px 16px}.hero-copy{width:100%}.pane .grid{grid-template-columns:1fr}}
+</style></head><body>
+<header class="sitehead"><a class="brand" href="./"><img src="./icons/icon.svg" alt=""><span class="brand-title">Culto<b>Nexo</b></span></a><button class="btn" id="entry">Entrar</button></header>
+<main>
+<div id="public">
+<section class="hero"><div class="hero-copy"><span class="overline">GESTÃO PARA IGREJAS</span><h1>A sua igreja conectada.<br><em>A sua gestão simplificada.</em></h1><p>Da primeira visita ao fecho do caixa, o CultoNexo reúne o trabalho das equipas da sua igreja num só lugar.</p><div class="hero-actions"><a class="btn btn-white" href="mailto:rggroup.sistemas@gmail.com?subject=Apresenta%C3%A7%C3%A3o%20do%20CultoNexo">Pedir uma apresentação ↗</a><a class="btn btn-border" href="#solucoes">Conhecer o sistema ↓</a></div></div>
+<div class="hero-visual" aria-hidden="true"><div class="halo"></div><div class="orb"></div><div class="orb inner"></div><img src="./icons/icon.svg" alt=""></div></section>
+<section class="pane" id="solucoes"><span class="kicker">COMO FUNCIONA</span><h2>Escolha as soluções de que a sua igreja precisa</h2><div class="grid">
+<article class="module"><h3>Acolhimento e consolidação</h3><p>Receba visitantes por QR Code, atribua cada contacto a um membro da equipa e acompanhe os próximos passos de cada pessoa.</p></article>
+<article class="module"><h3>Contagem de cultos</h3><p>Registe a presença de adultos, crianças e voluntários em cada culto e compare a participação ao longo do tempo.</p></article>
+<article class="module"><h3>Gestão do café</h3><p>Receba pedidos pelo telemóvel e ligue o caixa à cozinha. A equipa acompanha a preparação, a entrega e o stock.</p></article>
+<article class="module"><h3>Gestão financeira</h3><p>Organize entradas e despesas, confira os saldos de caixa e banco e consulte os movimentos por período.</p></article></div>
+<div class="contact"><h2>Quer conhecer o CultoNexo com a sua equipa?</h2><a class="btn btn-white" href="mailto:rggroup.sistemas@gmail.com?subject=CultoNexo">Falar com a RG Group ↗</a></div></section></div>
+<section class="pane" id="workspace" hidden><span class="kicker">ÁREA DA IGREJA</span><h1 id="orgName">Os meus módulos</h1><p id="identity"></p><select id="church" aria-label="Igreja" hidden></select><p id="status" role="status"></p><button id="retry" class="btn primary" hidden>Tentar novamente</button><div class="grid" id="cards"></div><button id="cafeBtn" hidden></button></section>
+</main><footer class="sitefoot"><span>CultoNexo · RG Group</span><button id="installBtn" class="btn">Instalar aplicação ↓</button></footer>
+<dialog id="signin" aria-labelledby="loginTitle"><div class="dialog-head"><h2 id="loginTitle">Entrar no CultoNexo</h2><button class="close" data-close="signin" aria-label="Fechar">×</button></div><form id="login"><label>E-mail<input id="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input id="pass" type="password" autocomplete="current-password" required></label><button class="btn primary" id="submit" disabled>Entrar</button><p id="error" role="alert">A ligar ao serviço de acesso…</p></form></dialog><dialog id="cafeDialog" aria-labelledby="cafeTitle">
+ <div class="dialog-head"><span class="dialog-logo">☕</span><button type="button" class="close" data-close="cafeDialog" aria-label="Fechar">×</button></div><h2 id="cafeTitle">Escolha a área do Café</h2><p>Selecione a área que pretende abrir.</p>
  <div class="links">
   <a href="./cafe/#/cliente" target="_blank" rel="noopener noreferrer"><span class="box">☕</span><span class="info"><strong>Cardápio e pedidos</strong><small>Cliente</small></span><b class="arrow">↗</b></a>
   <a href="./cafe/#/caixa" target="_blank" rel="noopener noreferrer"><span class="box">▣</span><span class="info"><strong>Caixa</strong><small>Pagamentos e atendimento</small></span><b class="arrow">↗</b></a>
@@ -89,7 +69,7 @@ var timer = null;
 function open(d){if(typeof d.showModal==="function")d.showModal();else d.setAttribute("open","")}
 function close(d){if(typeof d.close==="function")d.close();else d.removeAttribute("open")}
 function notify(s){toast.textContent=s;toast.classList.add("show");clearTimeout(timer);timer=setTimeout(function(){toast.classList.remove("show")},3000)}
-document.getElementById("cafeBtn").addEventListener("click",function(){open(cafe)});
+
 document.querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",function(){close(document.getElementById(b.dataset.close))})});
 [cafe,install].forEach(function(d){d.addEventListener("click",function(e){if(e.target===d)close(d)})});
 document.querySelectorAll(".links a").forEach(function(a){a.addEventListener("click",function(){close(cafe)})});
@@ -99,17 +79,78 @@ if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone
 if(promptEvent){promptEvent.prompt();try{await promptEvent.userChoice}catch(e){}promptEvent=null;return}
 open(install)
 });
-document.getElementById("shareBtn").addEventListener("click",async function(){
-var url=location.origin+location.pathname;
-if(navigator.share){try{await navigator.share({title:"CultoNexo",text:"Conheça o painel CultoNexo",url:url})}catch(e){}return}
-try{await navigator.clipboard.writeText(url);notify("Ligação copiada.")}catch(e){notify("Copie a ligação da barra de endereço.")}
-});
-try{document.getElementById("today").textContent=new Intl.DateTimeFormat("pt-PT",{day:"numeric",month:"long",year:"numeric"}).format(new Date())}catch(e){}
-document.getElementById("year").textContent=String(new Date().getFullYear());
-function nav(){var hash=location.hash||"#inicio";document.querySelectorAll(".side-nav a").forEach(function(a){a.classList.toggle("active",a.getAttribute("href")===hash)})}
-window.addEventListener("hashchange",nav);nav();
+
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}
 })();
 </script>
-<script type="module" src="./module-visibility.mjs"></script>
-</body></html>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+let api,rows=[],seq=0,working=false;
+const modules={
+consolidacao:['Consolidação e Acolhimento','Visitantes, equipa e acompanhamento.','./consolidacao/operacional.html'],
+contagem:['Contagem de Cultos','Registe a presença no culto. A Contagem pede o código da equipa.','../lagoinha-contagem/'],
+cafe:['Gestão de Café','Pedidos, caixa, cozinha e Marmitex.'],
+financeiro:['Financeiro e Dízimos','Movimentos, saldos e conferência.','./financeiro/acesso/']};
+function reset(){
+ seq++;rows=[];$('cards').replaceChildren();$('church').replaceChildren();$('church').hidden=true;$('identity').textContent='';$('orgName').textContent='Os meus módulos';$('status').textContent='';$('retry').hidden=true;$('cafeDialog').close();$('workspace').hidden=true;$('public').hidden=false;$('entry').textContent='Entrar';
+}
+function render(){
+ const list=rows.filter(x=>x.church_id===$('church').value);
+ $('cards').replaceChildren();$('orgName').textContent=list[0]?.church_name||'Os meus módulos';
+ $('status').textContent=list.length?'':'Esta conta ainda não tem módulos autorizados. Contacte o responsável da igreja.';
+ for(const item of list){
+ const [title,desc,url]=modules[item.module_key];
+ const card=document.createElement('article');card.className='module';
+ const h=document.createElement('h3'),p=document.createElement('p'),a=document.createElement(url?'a':'button');
+ h.textContent=title;p.textContent=desc;a.className='action';a.textContent=url?'Abrir →':'Escolher área →';
+ if(url)a.href=url;else a.onclick=()=>{
+ for(const link of document.querySelectorAll('#cafeDialog a')){
+ const route=link.hash.slice(2);
+ link.hidden=['caixa','admin','cozinha'].includes(route)&&item.access_role!=='admin'&&!(route==='caixa'&&item.access_role==='cashier')&&!(route==='cozinha'&&item.access_role==='kitchen');
+ }
+ $('cafeDialog').showModal()};
+ card.append(h,p,a);$('cards').append(card);
+ }
+}
+async function refresh(){
+ const ticket=++seq,old=$('church').value;
+ try{
+ const {data:{session}}=await api.auth.getSession();if(ticket!==seq)return;
+ if(!session){reset();return}
+ const {data,error}=await api.auth.getUser();if(ticket!==seq)return;
+ if(error||!data?.user)throw Error();
+ $('signin').close();$('workspace').hidden=false;$('public').hidden=true;$('entry').textContent='Sair';$('identity').textContent=data.user.email;
+ $('cards').replaceChildren();$('retry').hidden=true;$('status').textContent='A carregar módulos…';
+ const result=await api.rpc('cn_portal_modules');if(ticket!==seq)return;if(result.error)throw Error();
+ rows=result.data.filter(r=>Object.hasOwn(modules,r.module_key));
+ const orgs=new Map(rows.map(r=>[r.church_id,r.church_name]));
+ $('church').replaceChildren();for(const [id,name] of orgs)$('church').add(new Option(name,id));
+ $('church').hidden=orgs.size<2;if(orgs.has(old))$('church').value=old;render();
+ }catch{if(ticket!==seq)return;reset();$('signin').close();$('entry').textContent='Sair';$('public').hidden=true;$('workspace').hidden=false;$('status').textContent='Não foi possível verificar os acessos.';$('retry').hidden=false}
+}
+$('church').onchange=render;$('retry').onclick=refresh;
+$('entry').onclick=async()=>{
+ if($('workspace').hidden){$('signin').showModal();return}
+ working=true;$('entry').disabled=true;seq++;
+ try{const r=await api.auth.signOut({scope:'local'});if(r.error)throw r.error;localStorage.removeItem('lagoinha_contagem_token');reset();window.scrollTo(0,0)}
+ catch{$('status').textContent='Não foi possível terminar a sessão. Tente novamente.'}
+ finally{working=false;$('entry').disabled=false}
+};
+$('signin').onclose=()=>{$('pass').value=''};
+$('login').onsubmit=async e=>{
+ e.preventDefault();if(!api||working)return;working=true;$('submit').disabled=true;$('error').textContent='A entrar…';
+ try{const r=await api.auth.signInWithPassword({email:$('email').value.trim(),password:$('pass').value});if(r.error)throw r.error;
+ $('error').textContent='';$('login').reset();$('signin').close();window.scrollTo(0,0);await refresh()}
+ catch(err){$('error').textContent=err.code==='invalid_credentials'?'E-mail ou palavra-passe incorretos.':'Não foi possível entrar. Verifique a ligação e a confirmação da conta.'}
+ finally{working=false;$('submit').disabled=false}
+};
+try{
+ const [{createClient},{CONFIG}]=await Promise.all([import('https://esm.sh/@supabase/supabase-js@2.95.0'),import('./cafe/config.js')]);
+ api=createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ $('error').textContent='';$('submit').disabled=false;
+ api.auth.onAuthStateChange(event=>{if(!working&&['SIGNED_OUT','SIGNED_IN'].includes(event))setTimeout(()=>{if(!working)refresh()},0)});
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!working)refresh()});await refresh();
+}catch{$('error').textContent='Não foi possível carregar o login. Recarregue a página.'}
+</script></body></html>
