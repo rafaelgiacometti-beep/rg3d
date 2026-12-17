@@ -62,3 +62,15 @@ $('logout').addEventListener('click',async()=>{hidePanel();try{check(await api.a
 authz().catch(e=>{hidePanel();msg('Não foi possível carregar: '+e.message)});
 
 $('memberForm').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;$('memberSave').disabled=true;$('org').disabled=true;$('logout').disabled=true;try{const ok=check(await api.rpc('cn_manage_consolidation_member',{p_org:$('org').value,p_email:$('memberEmail').value.trim(),p_name:$('memberName').value.trim(),p_role:$('memberRole').value,p_active:$('memberActive').value==='true'}));if(!ok)throw new Error('Conta não encontrada ou ainda não confirmada; crie e confirme o utilizador antes de autorizar.');e.target.reset();await load();msg('Autorização guardada.')}catch(err){msg('Não foi possível guardar: '+err.message)}finally{busy=false;$('memberSave').disabled=false;$('org').disabled=false;$('logout').disabled=false}});
+
+$('createChurch').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const f=new FormData(e.target),name=f.get('churchName').trim(),email=f.get('owner').trim();
+ if(!confirm('Criar '+name+' com '+email+' como responsável pela gestão de acessos?'))return;
+ busy=true;const b=e.target.querySelector('button');b.disabled=true;
+ try{
+ const id=check(await api.rpc('cn_church_action',{op:'create',church:null,p:{name,email}}));
+ $('org').add(new Option(name,id));orgs.push({id,name});$('org').value=id;e.target.reset();e.target.closest('details').open=false;
+ busy=false;await load();msg('Igreja criada. Selecione os módulos contratados.');
+ }catch(err){msg(err.message)}finally{busy=false;b.disabled=false}
+};

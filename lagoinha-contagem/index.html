@@ -77,7 +77,8 @@
 <script>
 (function(){
 'use strict';
-var token=localStorage.getItem('lagoinha_contagem_token')||'';
+var portal=null,viaPortal=new URLSearchParams(location.search).get('origem')==='cn';
+var token=viaPortal?'':localStorage.getItem('lagoinha_contagem_token')||'';
 var deferredInstallPrompt=null;
 if ('serviceWorker' in navigator) window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});
 window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();deferredInstallPrompt=event;});
@@ -95,7 +96,7 @@ function clean(v){return String(v===null||v===undefined?'':v)}
 function esc(v){return clean(v).replace(/[&<>"']/g,function(x){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]})}
 var toastTimer;
 function toast(t){var x=el('toast');x.textContent=t;x.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){x.hidden=true},4200)}
-async function api(action,payload){var r=await fetch('https://ivqcdpavtqwquwlntvkv.supabase.co/functions/v1/contagem-cultos',{method:'POST',headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:JSON.stringify(Object.assign({action:action},payload||{}))});var j=await r.json().catch(function(){return {error:'Resposta inválida do servidor'}});if(!r.ok)throw new Error(j.error||'Não foi possível concluir a operação');return j}
+async function api(action,payload){if(portal&&action!=='login'){const session=(await portal.auth.getSession()).data.session;if(!session)throw Error('Sessão expirada');token=session.access_token}var r=await fetch('https://ivqcdpavtqwquwlntvkv.supabase.co/functions/v1/contagem-cultos',{method:'POST',headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:JSON.stringify(Object.assign({action:action},payload||{}))});var j=await r.json().catch(function(){return {error:'Resposta inválida do servidor'}});if(!r.ok)throw new Error(j.error||'Não foi possível concluir a operação');return j}
 function setBusy(id,v){el(id).disabled=v}
 function currentTotal(){var sum=cats.reduce(function(a,k){return a+num(el(k).value)},0);el('total').textContent=fmt(sum);return sum}
 function resetForm(){currentEdit=null;el('countform').reset();el('cultodate').value=today();el('cultotime').value='10:00';el('responsavel').value=person;cats.forEach(function(k){el(k).value=0});el('savebtn').textContent='✓ Guardar contagem';el('cancelbtn').hidden=true;el('entrytitle').textContent='Nova contagem';currentTotal()}
@@ -106,9 +107,9 @@ el('installapp').addEventListener('click',async function(){
  toast('No iPhone: toque em Partilhar e escolha “Adicionar ao ecrã principal”. No Android: abra o menu ⋮ e escolha “Instalar aplicação”.');
 });
 function showApp(info){role=info.papel;person=info.nome;el('login').hidden=true;el('app').hidden=false;el('role').textContent=(role==='admin'?'ADMINISTRAÇÃO · ':'DIÁCONOS · ')+person;el('tabDash').hidden=role!=='admin';resetForm();switchTab('entry')}
-function logout(){token='';role='';person='';localStorage.removeItem('lagoinha_contagem_token');el('login').hidden=false;el('app').hidden=true;el('role').textContent='ACESSO SEGURO';el('logincode').value='';el('loginbtn').disabled=false}
+function logout(){portal=null;token='';role='';person='';localStorage.removeItem('lagoinha_contagem_token');el('login').hidden=false;el('app').hidden=true;el('role').textContent='ACESSO SEGURO';el('logincode').value='';el('loginbtn').disabled=false}
 el('loginform').addEventListener('submit',async function(e){e.preventDefault();setBusy('loginbtn',true);try{var r=await api('login',{codigo:el('logincode').value.trim().toUpperCase(),nome:el('loginname').value.trim()});token=r.token;localStorage.setItem('lagoinha_contagem_token',token);el('logincode').value='';showApp(r);toast('Acesso autorizado. Bem-vindo!')}catch(x){toast(x.message)}finally{setBusy('loginbtn',false)}});
-el('tabLogout').addEventListener('click',async function(){try{await api('logout')}catch(e){}logout()});
+el('tabLogout').addEventListener('click',async function(){if(portal){await portal.auth.signOut({scope:'local'});logout();location.replace('../cultonexo/');return}try{await api('logout')}catch(e){}logout()});
 el('tabEntry').onclick=function(){switchTab('entry')};el('tabDash').onclick=function(){switchTab('dash')};
 el('countgrid').addEventListener('click',function(e){var b=e.target.closest('[data-target]');if(!b)return;var i=el(b.dataset.target);i.value=Math.max(0,num(i.value)+Number(b.dataset.step));currentTotal()});
 cats.forEach(function(k){el(k).addEventListener('input',currentTotal);el(k).addEventListener('blur',function(){this.value=num(this.value);currentTotal()})});
@@ -131,7 +132,17 @@ el('newkey').onclick=async function(){var name=el('keyname').value.trim(),papel=
 el('keys').addEventListener('click',async function(e){var b=e.target.closest('[data-revoke]');if(!b)return;if(!confirm('Revogar este código? Todos os acessos ligados a ele serão bloqueados.'))return;try{await api('revoke_key',{id:b.dataset.revoke});toast('Código revogado');loadKeys()}catch(x){toast(x.message)}});
 var oldSwitch=switchTab;switchTab=function(which){oldSwitch(which);if(which==='dash')loadKeys()};
 el('cultodate').value=today();
-if(token){api('session').then(function(r){showApp(r)}).catch(function(){logout()})}
+if(viaPortal){
+ el('login').hidden=true;
+ (async function(){
+ try{
+ const [{createClient},{CONFIG}]=await Promise.all([import('https://esm.sh/@supabase/supabase-js@2.95.0'),import('../cultonexo/cafe/config.js')]);
+ portal=createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{detectSessionInUrl:false}});
+ const result=await api('session');showApp(result);
+ portal.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')logout()});
+ }catch(e){logout();toast('Não foi possível validar a sessão do CultoNexo. Pode usar o código da equipa.')}
+ })();
+}else if(token){api('session').then(function(r){showApp(r)}).catch(function(){logout()})}
 })();
 </script>
 </body></html>

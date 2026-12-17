@@ -56,7 +56,7 @@ async function afterLogin(){
  try{
    members=await getMemberships();
    if(!members.length){show("pendingView");return;}
-   selectedOrg=members.find(x=>x.organization_id===selectedOrg?.organization_id)||members[0];
+   selectedOrg=members.find(x=>x.organization_id===(selectedOrg?.organization_id||new URLSearchParams(location.search).get('igreja')))||members[0];
    const select=$("orgSelect");select.replaceChildren();
    for(const m of members){const opt=document.createElement("option");opt.value=m.organization_id;opt.textContent=m.name;select.appendChild(opt);}
    select.value=selectedOrg.organization_id;

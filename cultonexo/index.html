@@ -88,14 +88,16 @@ if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventLi
 const $=id=>document.getElementById(id);
 let api,rows=[],seq=0,working=false;
 const modules={
+gestao:['Gestão da igreja','Autorize a equipa e reveja os acessos por módulo.','./equipa.html?area=gestao'],
+escalas:['Escalas e equipas','Consulte as próximas escalas e confirme a sua disponibilidade.','./equipa.html?area=escalas'],
 consolidacao:['Consolidação e Acolhimento','Visitantes, equipa e acompanhamento.','./consolidacao/operacional.html'],
-contagem:['Contagem de Cultos','Registe a presença no culto. A Contagem pede o código da equipa.','../lagoinha-contagem/'],
+contagem:['Contagem de Cultos','Registe presenças e acompanhe os cultos.','../lagoinha-contagem/?origem=cn'],
 cafe:['Gestão de Café','Pedidos, caixa, cozinha e Marmitex.'],
 financeiro:['Financeiro e Dízimos','Movimentos, saldos e conferência.','./financeiro/acesso/']};
 function reset(){
  seq++;rows=[];$('cards').replaceChildren();$('church').replaceChildren();$('church').hidden=true;$('identity').textContent='';$('orgName').textContent='Os meus módulos';$('status').textContent='';$('retry').hidden=true;$('cafeDialog').close();$('workspace').hidden=true;$('public').hidden=false;$('entry').textContent='Entrar';
 }
-function render(){
+function render(){sessionStorage.setItem('cnChurch',$('church').value);
  const list=rows.filter(x=>x.church_id===$('church').value);
  $('cards').replaceChildren();$('orgName').textContent=list[0]?.church_name||'Os meus módulos';
  $('status').textContent=list.length?'':'Esta conta ainda não tem módulos autorizados. Contacte o responsável da igreja.';
@@ -104,7 +106,7 @@ function render(){
  const card=document.createElement('article');card.className='module';
  const h=document.createElement('h3'),p=document.createElement('p'),a=document.createElement(url?'a':'button');
  h.textContent=title;p.textContent=desc;a.className='action';a.textContent=url?'Abrir →':'Escolher área →';
- if(url)a.href=url;else a.onclick=()=>{
+ if(url){const dest=new URL(url,location.href);dest.searchParams.set('igreja',item.church_id);a.href=dest.href}else a.onclick=()=>{
  for(const link of document.querySelectorAll('#cafeDialog a')){
  const route=link.hash.slice(2);
  link.hidden=['caixa','admin','cozinha'].includes(route)&&item.access_role!=='admin'&&!(route==='caixa'&&item.access_role==='cashier')&&!(route==='cozinha'&&item.access_role==='kitchen');
@@ -126,14 +128,14 @@ async function refresh(){
  rows=result.data.filter(r=>Object.hasOwn(modules,r.module_key));
  const orgs=new Map(rows.map(r=>[r.church_id,r.church_name]));
  $('church').replaceChildren();for(const [id,name] of orgs)$('church').add(new Option(name,id));
- $('church').hidden=orgs.size<2;if(orgs.has(old))$('church').value=old;render();
+ $('church').hidden=orgs.size<2;const chosen=old||sessionStorage.getItem('cnChurch');if(orgs.has(chosen))$('church').value=chosen;render();
  }catch{if(ticket!==seq)return;reset();$('signin').close();$('entry').textContent='Sair';$('public').hidden=true;$('workspace').hidden=false;$('status').textContent='Não foi possível verificar os acessos.';$('retry').hidden=false}
 }
 $('church').onchange=render;$('retry').onclick=refresh;
 $('entry').onclick=async()=>{
  if($('workspace').hidden){$('signin').showModal();return}
  working=true;$('entry').disabled=true;seq++;
- try{const r=await api.auth.signOut({scope:'local'});if(r.error)throw r.error;localStorage.removeItem('lagoinha_contagem_token');reset();window.scrollTo(0,0)}
+ try{const r=await api.auth.signOut({scope:'local'});if(r.error)throw r.error;sessionStorage.removeItem('cnChurch');localStorage.removeItem('lagoinha_contagem_token');reset();window.scrollTo(0,0)}
  catch{$('status').textContent='Não foi possível terminar a sessão. Tente novamente.'}
  finally{working=false;$('entry').disabled=false}
 };

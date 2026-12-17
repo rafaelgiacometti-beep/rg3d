@@ -1,0 +1,71 @@
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Equipa · CultoNexo</title><link rel="stylesheet" href="./consolidacao/style.css?v=cn22"><style>
+main{max-width:900px}header{justify-content:space-between}header strong{flex:none}small{display:block;color:#546781;margin:6px 0}.row{align-items:flex-start}.row label{min-width:0;flex:1 1 200px}h1{font-size:28px}h2{font-size:19px;margin-top:0}summary{font-size:17px}li{list-style:none;padding:16px 0;border-bottom:1px solid #dfe7ee;overflow-wrap:anywhere}ul{padding:0;margin:0}button{margin:4px 6px 0 0}.pill{display:inline-block;background:#def7ef;border-radius:20px;padding:5px 10px;font-size:13px;color:#085949;margin-right:6px}#msg:not(:empty){background:#e2f1ff;padding:14px;border-radius:10px;position:sticky;top:6px;z-index:2}input,select{min-width:0}#org{font-weight:bold;color:#086b68}form button{width:100%}#panel{margin-top:24px}button:hover{border-color:#008576}
+</style></head><body><header><strong>Culto<span>Nexo</span></strong><a href="./">Voltar ao painel</a></header><main><p id="org"></p><h1 id="title"></h1><p role="status" id="msg">A verificar o acesso…</p>
+<div id="panel" hidden>
+<section id="access" hidden><div class="card"><h2>Módulos disponíveis para a equipa</h2><div id="flags"></div><p>O Café e a Contagem mantêm a gestão própria de acessos. A RG Group gere a ativação dos módulos.</p></div>
+<details class="card" id="details"><summary>Gerir acesso individual</summary><form id="member">
+<p>Utilize o e-mail de uma conta já confirmada. Cada autorização vale apenas para esta igreja e para o módulo escolhido.</p>
+<div class="row"><label>E-mail<input name="email" type="email" required></label><label>Nome<input id="name" name="name" required maxlength="120"></label></div>
+<div class="row"><label>Módulo<select name="module" id="module"></select></label><label>Função<select name="role" id="role"></select></label></div><button class="primary">Guardar autorização</button></form></details>
+<div class="card"><h2>Acessos ativos</h2><ul id="members"></ul></div></section>
+<section id="planning" hidden><form id="schedule" class="card" hidden><h2>Nova escala</h2><label>Voluntário<select name="uid" id="volunteer" required></select></label><div class="row"><label>Data e hora local<input type="datetime-local" name="starts" required></label><label>Ministério e função<input name="duty" minlength="2" maxlength="100" placeholder="Ex. Louvor · Voz" required></label></div><button class="primary">Adicionar à escala</button></form>
+<div class="card"><h2 id="subtitle"></h2><label>Mostrar<select id="filter"><option value="">Próximas escalas</option><option value="pending">Por confirmar</option><option value="yes">Confirmadas</option><option value="no">Recusadas</option><option value="all">Todas, incluindo os últimos 30 dias</option></select></label><ul id="shifts"></ul></div></section></div></main>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.95.0';
+import {CONFIG} from './cafe/config.js';
+const api=createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{detectSessionInUrl:false}});
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),church=params.get('igreja'),mode=params.get('area'),admin=mode==='gestao';
+const titles={financeiro:'Financeiro',consolidacao:'Consolidação',escalas:'Escalas'},roles={pastor:'Pastor',financeiro:'Financeiro',coordinator:'Coordenação',member:'Membro'};
+const labels={pending:'Por confirmar',yes:'Confirmada',no:'Recusada',cancelled:'Cancelada'};
+let busy=false,data,uid;
+$('title').textContent=admin?'Gestão da igreja':'Escalas e equipas';
+function node(tag,s,cls){const n=document.createElement(tag);n.textContent=s;if(cls)n.className=cls;return n}
+function button(txt,fn){const n=node('button',txt);n.onclick=()=>run(fn);return n}
+async function rpc(op,p={}){const r=await api.rpc('cn_church_action',{op,church,p});if(r.error)throw Error(r.error.message);return r.data}
+async function run(fn){if(busy)return;busy=true;$('msg').textContent='';try{await fn()}catch(e){$('msg').textContent=e.message;window.scrollTo(0,0)}finally{busy=false}}
+function options(){const fin=$('module').value==='financeiro';$('role').replaceChildren(...(fin?['financeiro','pastor']:['member','coordinator']).map(k=>new Option(roles[k],k)));$('name').required=!fin;$('name').parentElement.hidden=fin}
+$('module').onchange=options;
+function team(){
+ const flags=data.modules||[],members=(data.members||[]).filter(m=>m.active);
+ $('flags').replaceChildren(...flags.map(k=>node('span',titles[k],'pill')));
+ if(!flags.length)$('flags').textContent='A aguardar a ativação de módulos.';
+ $('details').hidden=!flags.length;$('module').replaceChildren(...flags.map(k=>new Option(titles[k],k)));options();
+ $('members').replaceChildren();
+ for(const m of members){
+ const li=node('li','');li.append(node('strong',m.display_name||m.email),node('small',titles[m.module_key]+' · '+roles[m.role]+(m.display_name?' · '+m.email:'')));
+ li.append(button('Revogar acesso',async()=>{if(confirm('Revogar o acesso de '+m.email+' a '+titles[m.module_key]+'?')){await rpc('access',{module:m.module_key,role:m.role,active:false,email:m.email});await load();$('msg').textContent='Acesso revogado.'}}));$('members').append(li)}
+ if(!members.length)$('members').textContent='Sem acessos atribuídos.';
+}
+function draw(){
+ const filter=$('filter').value;
+ $('shifts').replaceChildren();
+ for(const s of data.shifts||[]){
+ const date=new Date(s.starts),future=date>Date.now()&&s.answer!=='cancelled';
+ if(filter!=='all'&&(!future||filter&&s.answer!==filter))continue;
+ const li=node('li','');li.append(node('strong',s.duty),node('small',date.toLocaleString('pt-PT',{dateStyle:'medium',timeStyle:'short'})+' · '+s.display_name),node('span',labels[s.answer],'pill'));
+ if(future)for(const answer of ['yes','no','cancelled']){
+ if(answer===s.answer||(answer==='cancelled'?!data.leader:!s.mine))continue;
+ li.append(button(({yes:'Confirmar',no:'Recusar',cancelled:'Cancelar escala'})[answer],async()=>{if(answer==='cancelled'&&!confirm('Cancelar esta escala?'))return;await rpc('respond',{id:s.id,answer});await load()}))}
+ $('shifts').append(li)}
+ if(!$('shifts').childElementCount)$('shifts').textContent='Nenhuma escala neste período e estado.'
+}
+$('filter').onchange=draw;
+async function load(){
+ const r=await api.rpc('cn_portal_modules');const grant=r.data?.find(x=>x.church_id===church&&x.module_key===mode);
+ if(!grant||!['gestao','escalas'].includes(mode)){$('panel').hidden=true;throw Error('Acesso indisponível. Volte ao painel e verifique a sessão.')}
+ $('org').textContent=grant.church_name;
+ data=await rpc(admin?'team':'list');
+ $('panel').hidden=false;$('access').hidden=!admin;$('planning').hidden=admin;
+ if(admin)team();else{
+ $('subtitle').textContent=data.leader?'Escalas da equipa':'As minhas escalas';
+ $('schedule').hidden=!data.leader;$('volunteer').replaceChildren(...(data.members||[]).map(m=>new Option(m.name,m.id)));draw()}
+}
+for(const id of ['member','schedule'])$(id).onsubmit=e=>{e.preventDefault();run(async()=>{
+ const p=Object.fromEntries(new FormData($(id)));
+ if(admin){if(!confirm('Autorizar '+p.email+' como '+roles[p.role]+' em '+titles[p.module]+' para '+$('org').textContent+'?'))return;p.active=true}
+ else p.starts=new Date(p.starts).toISOString();
+ await rpc(admin?'access':'schedule',p);$(id).reset();$('filter').value='';await load();$('msg').textContent=admin?'Autorização guardada.':'Escala criada.';window.scrollTo(0,0)
+})};
+api.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT')location.replace('./')});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});run(load);
+</script></body></html>

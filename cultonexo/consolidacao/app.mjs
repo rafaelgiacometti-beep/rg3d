@@ -89,6 +89,7 @@ async function authorize(){
  if(!memberships.length){msg('Sem acesso a um módulo ativo. Peça autorização ao administrador.');return}
  orgs=check(await api.from('cn_organizations').select('id,name').in('id',memberships.map(m=>m.organization_id)));
  $('org').replaceChildren(...orgs.map(o=>new Option(o.name,o.id)));
+ const chosen=new URLSearchParams(location.search).get('igreja');if(orgs.some(o=>o.id===chosen))$('org').value=chosen;
  if(!orgs.length){msg('Nenhuma igreja autorizada.');return}
  $('orgChoice').hidden=orgs.length<2;page=0;await loadOrg();$('dashboard').hidden=false;
 }

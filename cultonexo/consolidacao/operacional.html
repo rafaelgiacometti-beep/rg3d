@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Consolidação · CultoNexo</title><link rel="icon" href="../icons/icon.svg"><link rel="stylesheet" href="./style.css?v=cn22"><script type="module" src="./app.mjs?v=cn22"></script></head><body>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Consolidação · CultoNexo</title><link rel="icon" href="../icons/icon.svg"><link rel="stylesheet" href="./style.css?v=cn22"><script type="module" src="./app.mjs?v=cn23"></script></head><body>
 <header><strong>Culto<span>Nexo</span> · Consolidação</strong><a href="../" id="home">Painel geral</a><button id="logout" hidden>Sair</button></header>
 <main><p id="feedback" role="status" aria-live="polite"></p>
 <section class="card narrow" id="login" hidden><h1>Consolidação e Acolhimento</h1><p>Área reservada à equipa autorizada da igreja.</p><form id="loginForm"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Palavra-passe<input id="password" type="password" autocomplete="current-password" required></label><button class="primary">Entrar</button></form></section>
@@ -8,7 +8,7 @@
 <nav id="menu" aria-label="Consolidação"><button data-page="0" >Visão geral</button><button data-page="1" data-admin hidden>Novo cadastro</button><button data-page="2" >Pessoas</button><button data-page="3" >Acompanhamentos</button><button data-page="4" data-admin hidden>Equipa</button><button data-page="5" data-admin hidden>QR Code</button><button data-page="6" data-admin hidden>Configurações</button></nav>
 <section data-view="0"><h2>Visão geral</h2><div class="stats" id="stats"></div><div class="card"><h2>Próximos contactos</h2><div id="next"></div></div></section>
 <section data-view="1" hidden class="card"><h2>Novo cadastro</h2><p id="newNote"></p><a id="openNew" target="_blank" rel="noopener noreferrer" hidden>Abrir ficha de visitante ↗</a><button data-go="6" class="primary" id="setupNew">Configurar ficha</button></section>
-<section data-view="4" hidden class="card"><h2>Equipa de Consolidação</h2><div id="team"></div><p>O Super Admin gere os acessos da equipa.</p></section>
+<section data-view="4" hidden class="card"><h2>Equipa de Consolidação</h2><div id="team"></div><p>O responsável pode gerir os acessos no painel geral, em Gestão da igreja.</p></section>
 <section data-view="6" hidden id="settings"><h2>Configurações</h2>
 <form id="timing" class="card"><h2>Primeiro contacto</h2><label>Prazo em horas<input type="number" id="hours" min="1" max="720" required></label><p>Depois deste prazo, os novos cadastros sem contacto ficam assinalados como atrasados.</p><button class="primary">Guardar prazo</button></form>
 <form id="qrForm" class="card"><h2>Ficha do visitante</h2><p>Nome, telefone, motivo e consentimento são obrigatórios. Escolha os campos opcionais a apresentar.</p>
